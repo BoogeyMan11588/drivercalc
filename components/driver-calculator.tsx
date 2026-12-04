@@ -79,11 +79,10 @@ function completionTime(i: CalcInputs, driverCount: number): number {
 function utilization(i: CalcInputs, driverCount: number): number {
   if (driverCount <= 0) return 0;
   const ct = completionTime(i, driverCount);
-  if (ct <= 0 || !isFinite(ct)) return 0;
-  const totalCarMinutes = (i?.cars ?? 0) * ((i?.loadTime ?? 0) + (i?.driveTime ?? 0));
-  const totalDriverMinutes = driverCount * ct;
-  if (totalDriverMinutes <= 0) return 0;
-  return Math.min(100, (totalCarMinutes / totalDriverMinutes) * 100);
+  const deadline = i?.deadline ?? 0;
+  if (ct <= 0 || !isFinite(ct) || deadline <= 0) return 0;
+  if (ct > deadline) return 0; // misses the deadline, so flag it red
+  return (ct / deadline) * 100;
 }
 
 function shuttleBottleneck(i: CalcInputs, driverCount: number, s: ShuttleInputs): { isBottleneck: boolean; msg: string } {
