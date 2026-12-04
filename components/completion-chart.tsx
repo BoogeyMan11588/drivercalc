@@ -71,7 +71,7 @@ export default function CompletionChart({ data, optimalDrivers }: ChartProps) {
             strokeDasharray="4 4"
             label={{
               value: 'Optimal',
-              position: 'middle',
+              position: 'insideMiddle',
               fontSize: 10,
               fill: 'hsl(var(--primary))',
             }}
