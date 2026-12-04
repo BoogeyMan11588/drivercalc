@@ -167,6 +167,7 @@ export default function DriverCalculator() {
   const md = minDrivers(inputs);
   const compTime = completionTime(inputs, mode === 'reverse' ? givenDrivers : md);
   const util = utilization(inputs, mode === 'reverse' ? givenDrivers : md);
+  const us = utilStatus(util);
   const sb = showShuttle ? shuttleBottleneck(inputs, mode === 'reverse' ? givenDrivers : md, sInputs) : null;
 
   const activeDrivers = mode === 'reverse' ? givenDrivers : md;
