@@ -17,6 +17,7 @@ interface ChartProps {
 
 export default function CompletionChart({ data, optimalDrivers }: ChartProps) {
   const safeData = data ?? [];
+
   if (safeData.length === 0) {
     return (
       <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
@@ -33,15 +34,33 @@ export default function CompletionChart({ data, optimalDrivers }: ChartProps) {
           tickLine={false}
           tick={{ fontSize: 10 }}
           interval="preserveStartEnd"
-          label={{ value: 'Drivers', position: 'insideBottom', offset: -15, style: { textAnchor: 'middle', fontSize: 11 } }}
+          label={{
+            value: 'Drivers',
+            position: 'insideBottom',
+            offset: -15,
+            style: { textAnchor: 'middle', fontSize: 11 },
+          }}
         />
         <YAxis
           tickLine={false}
           tick={{ fontSize: 10 }}
-          label={{ value: 'Minutes', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 11 } }}
+          label={{
+            value: 'Minutes',
+            angle: -90,
+            position: 'insideLeft',
+            style: { textAnchor: 'middle', fontSize: 11 },
+          }}
         />
         <Tooltip
-          contentStyle={{ fontSize: 11, borderRadius: 8 }}
+          contentStyle={{
+            fontSize: 11,
+            borderRadius: 8,
+            backgroundColor: 'hsl(var(--popover))',
+            color: 'hsl(var(--popover-foreground))',
+            borderColor: 'hsl(var(--border))',
+          }}
+          labelStyle={{ color: 'hsl(var(--popover-foreground))' }}
+          itemStyle={{ color: 'hsl(var(--popover-foreground))' }}
           formatter={(value: any) => [`${value} min`, 'Completion']}
           labelFormatter={(label: any) => `${label} drivers`}
         />
@@ -50,16 +69,21 @@ export default function CompletionChart({ data, optimalDrivers }: ChartProps) {
             x={optimalDrivers}
             stroke="hsl(var(--primary))"
             strokeDasharray="4 4"
-            label={{ value: 'Optimal', position: 'top', fontSize: 10, fill: 'hsl(var(--primary))' }}
+            label={{
+              value: 'Optimal',
+              position: 'top',
+              fontSize: 10,
+              fill: 'hsl(var(--primary))',
+            }}
           />
         )}
         <Line
           type="monotone"
           dataKey="minutes"
-          stroke="#60B5FF"
+          stroke="hsl(var(--primary))"
           strokeWidth={2.5}
           dot={false}
-          activeDot={{ r: 5, fill: '#60B5FF' }}
+          activeDot={{ r: 5, fill: 'hsl(var(--primary))' }}
         />
       </LineChart>
     </ResponsiveContainer>
