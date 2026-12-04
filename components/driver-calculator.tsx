@@ -366,6 +366,7 @@ export default function DriverCalculator() {
                     <p className="font-mono text-2xl font-bold mt-1 text-foreground">{ct} min</p>
                     <p className="text-xs text-muted-foreground">per car round-trip</p>
                   </CardContent>
+                </Card>
                 <Card
                   className={`util-glow ${
                     util >= 75
