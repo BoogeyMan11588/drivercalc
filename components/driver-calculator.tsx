@@ -507,7 +507,7 @@ export default function DriverCalculator() {
                       <p>= ⌈{cars} ÷ {cpd}⌉ = <strong>{isFinite(md) ? md : '∞'}</strong></p>
                     </div>
                     <p>
-                      <strong>Utilization</strong> measures how much of each driver's time is spent actively moving cars (load + drive) versus total time on the clock.
+                      <strong>Utilization</strong> measures how much of the deadline window the drivers use to complete the work. It is calculated as completion time ÷ deadline.
                     </p>
                   </CardContent>
                 </motion.div>
