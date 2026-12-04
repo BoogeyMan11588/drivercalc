@@ -366,11 +366,20 @@ export default function DriverCalculator() {
                     <p className="font-mono text-2xl font-bold mt-1 text-foreground">{ct} min</p>
                     <p className="text-xs text-muted-foreground">per car round-trip</p>
                   </CardContent>
-                </Card>
-                <Card className={`ring-2 transition-all duration-normal bg-card/50 backdrop-blur-md border-border/50 ${us.ring} ${us.glow}`}>
+                <Card
+                  className={`util-glow ${
+                    util >= 75
+                      ? 'util-glow-success'
+                      : util >= 50
+                        ? 'util-glow-warning'
+                        : 'util-glow-danger'
+                  } ring-2 transition-all duration-normal bg-card/50 backdrop-blur-md border-border/50 ${us.ring} ${us.glow}`}
+                >
                   <CardContent className="pt-5 pb-4 text-center">
                     <Gauge className={`h-6 w-6 mx-auto mb-1 ${us.text}`} />
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Utilization</p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Utilization
+                    </p>
                     <p className={`font-mono text-2xl font-bold mt-1 ${us.text}`}>
                       {util.toFixed(0)}%
                     </p>
