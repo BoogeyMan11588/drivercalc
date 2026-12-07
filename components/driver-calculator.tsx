@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Truck, Clock, Users, ArrowRightLeft, ChevronDown, ChevronUp,
   Calculator, Info, BarChart3, Bus, Timer, Package, AlertTriangle,
-  ArrowRight, TrendingUp, Gauge,
+  ArrowRight, TrendingUp, Gauge, Link, Copy, Printer, Download,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -134,6 +134,63 @@ function formatTime(minutes: number): string {
   return `${h}h ${m}m`;
 }
 
+/* ─── Share / export helpers ─── */
+
+/** Query-param keys for every user input. Order here is the order in the shared URL. */
+const URL_KEYS = {
+  mode: 'mode',
+  cars: 'cars',
+  driveTime: 'drive',
+  shuttleWait: 'wait',
+  rideBack: 'ride',
+  loadTime: 'load',
+  deadlineHours: 'deadline',
+  givenDrivers: 'drivers',
+  showShuttle: 'shuttle',
+  shuttleSeats: 'seats',
+  shuttleCount: 'shuttles',
+  shuttleCycleTime: 'scycle',
+} as const;
+
+/** Parse a numeric query param; returns undefined when missing/invalid or below `min`. */
+function parseNum(params: URLSearchParams, key: string, min = 0): number | undefined {
+  const raw = params.get(key);
+  if (raw === null || raw.trim() === '') return undefined;
+  const v = Number(raw);
+  if (!isFinite(v) || v < min) return undefined;
+  return v;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to legacy path
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function csvCell(value: string | number): string {
+  const s = String(value);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
 /* ─── Component ─── */
 
 export default function DriverCalculator() {
@@ -200,6 +257,116 @@ export default function DriverCalculator() {
     return pts;
   }, [inputs, activeDrivers]);
 
+  /* ── Shareable URL ── */
+  // Read params client-side only (static export: no useSearchParams / server params).
+  const [urlLoaded, setUrlLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const m = p.get(URL_KEYS.mode);
+      if (m === 'forward' || m === 'reverse') setMode(m);
+      const set = (key: string, setter: (v: number) => void, min = 0) => {
+        const v = parseNum(p, key, min);
+        if (v !== undefined) setter(v);
+      };
+      set(URL_KEYS.cars, setCars, 1);
+      set(URL_KEYS.driveTime, setDriveTime);
+      set(URL_KEYS.shuttleWait, setShuttleWait);
+      set(URL_KEYS.rideBack, setRideBack);
+      set(URL_KEYS.loadTime, setLoadTime);
+      set(URL_KEYS.deadlineHours, setDeadlineHours, 0.1);
+      set(URL_KEYS.givenDrivers, setGivenDrivers, 1);
+      set(URL_KEYS.shuttleSeats, setShuttleSeats, 1);
+      set(URL_KEYS.shuttleCount, setShuttleCount, 1);
+      set(URL_KEYS.shuttleCycleTime, setShuttleCycleTime, 1);
+      const sh = p.get(URL_KEYS.showShuttle);
+      if (sh === '1' || sh === '0') setShowShuttle(sh === '1');
+    } finally {
+      setUrlLoaded(true);
+    }
+  }, []);
+
+  const queryString = useMemo(() => {
+    const p = new URLSearchParams();
+    p.set(URL_KEYS.mode, mode);
+    p.set(URL_KEYS.cars, String(cars));
+    p.set(URL_KEYS.driveTime, String(driveTime));
+    p.set(URL_KEYS.shuttleWait, String(shuttleWait));
+    p.set(URL_KEYS.rideBack, String(rideBack));
+    p.set(URL_KEYS.loadTime, String(loadTime));
+    p.set(URL_KEYS.deadlineHours, String(deadlineHours));
+    p.set(URL_KEYS.givenDrivers, String(givenDrivers));
+    p.set(URL_KEYS.showShuttle, showShuttle ? '1' : '0');
+    p.set(URL_KEYS.shuttleSeats, String(shuttleSeats));
+    p.set(URL_KEYS.shuttleCount, String(shuttleCount));
+    p.set(URL_KEYS.shuttleCycleTime, String(shuttleCycleTime));
+    return p.toString();
+  }, [mode, cars, driveTime, shuttleWait, rideBack, loadTime, deadlineHours, givenDrivers, showShuttle, shuttleSeats, shuttleCount, shuttleCycleTime]);
+
+  // Keep the address bar in sync (debounced) once initial params have been applied.
+  useEffect(() => {
+    if (!urlLoaded) return;
+    const t = window.setTimeout(() => {
+      try {
+        window.history.replaceState(null, '', `${window.location.pathname}?${queryString}`);
+      } catch {
+        // ignore (e.g. sandboxed iframes)
+      }
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [queryString, urlLoaded]);
+
+  /* ── Action buttons ── */
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const feedbackTimer = useRef<number | undefined>(undefined);
+  const flash = useCallback((msg: string) => {
+    setFeedback(msg);
+    window.clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = window.setTimeout(() => setFeedback(null), 2000);
+  }, []);
+  useEffect(() => () => window.clearTimeout(feedbackTimer.current), []);
+
+  const handleCopyLink = async () => {
+    // origin + pathname keeps the GitHub Pages basePath (/drivercalc/).
+    const url = `${window.location.origin}${window.location.pathname}?${queryString}`;
+    flash((await copyText(url)) ? 'Link copied' : 'Copy failed');
+  };
+
+  const summaryText = [
+    `${cars} cars`,
+    `${isFinite(activeDrivers) ? activeDrivers : '—'} driver${activeDrivers === 1 ? '' : 's'}`,
+    `Done in ${formatTime(compTime)}`,
+    `${util.toFixed(0)}% utilization`,
+  ].join(' · ');
+
+  const handleCopySummary = async () => {
+    flash((await copyText(summaryText)) ? 'Summary copied' : 'Copy failed');
+  };
+
+  const handlePrint = () => window.print();
+
+  const handleExportCsv = () => {
+    const header = ['Drivers', 'Cars / Driver', 'Completion', 'Completion (min)', 'Utilization (%)', 'Optimal'];
+    const lines = [header, ...(whatIfData ?? []).map((row) => [
+      row.drivers,
+      row.carsEach,
+      formatTime(row.time ?? 0),
+      isFinite(row.time) ? Math.round(row.time * 10) / 10 : '',
+      (row.util ?? 0).toFixed(0),
+      row.isOptimal ? 'yes' : '',
+    ])].map((r) => r.map(csvCell).join(','));
+    const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'drivercalc-whatif.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    flash('CSV downloaded');
+  };
+
   const numInput = useCallback(
     (label: string, value: number, setter: (v: number) => void, icon: React.ReactNode, unit: string, tip?: string, min = 0) => (
       <div className="space-y-1.5">
@@ -240,7 +407,7 @@ export default function DriverCalculator() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="rounded-lg bg-primary p-2">
@@ -273,7 +440,7 @@ export default function DriverCalculator() {
 
         {/* Mode Tabs */}
         <Tabs value={mode} onValueChange={(v: any) => setMode(v as 'forward' | 'reverse')} className="w-full">
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
+          <TabsList className="no-print grid w-full max-w-md mx-auto grid-cols-2">
             <TabsTrigger value="forward" className="gap-1.5">
               <Calculator className="h-4 w-4" /> Find Drivers Needed
             </TabsTrigger>
@@ -282,9 +449,9 @@ export default function DriverCalculator() {
             </TabsTrigger>
           </TabsList>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr] print:grid-cols-1">
             {/* ── Inputs Column ── */}
-            <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.1 }}>
+            <motion.div className="no-print" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.1 }}>
               <Card>
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -339,6 +506,25 @@ export default function DriverCalculator() {
 
             {/* ── Results Column ── */}
             <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.15 }} className="space-y-6">
+              {/* Actions */}
+              <div className="no-print flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" onClick={handleCopyLink} className="gap-1.5">
+                  <Link className="h-4 w-4" /> Copy link
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleCopySummary} className="gap-1.5">
+                  <Copy className="h-4 w-4" /> Copy summary
+                </Button>
+                <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
+                  <Printer className="h-4 w-4" /> Print
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-1.5">
+                  <Download className="h-4 w-4" /> Export CSV
+                </Button>
+                <span className="text-xs text-muted-foreground" role="status" aria-live="polite">
+                  {feedback ?? ''}
+                </span>
+              </div>
+
               {/* KPI Cards */}
               <div className="grid grid-cols-2 gap-4">
                 <Card className="bg-primary text-primary-foreground">
