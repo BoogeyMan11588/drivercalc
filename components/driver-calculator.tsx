@@ -152,12 +152,25 @@ const URL_KEYS = {
   shuttleCycleTime: 'scycle',
 } as const;
 
-/** Parse a numeric query param; returns undefined when missing/invalid or below `min`. */
-function parseNum(params: URLSearchParams, key: string, min = 0): number | undefined {
+const INPUT_LIMITS = {
+  cars: 10_000,
+  driveTime: 1_440,
+  shuttleWait: 1_440,
+  rideBack: 1_440,
+  loadTime: 1_440,
+  deadlineHours: 168,
+  givenDrivers: 1_000,
+  shuttleSeats: 1_000,
+  shuttleCount: 100,
+  shuttleCycleTime: 1_440,
+} as const;
+
+/** Parse a numeric query param; returns undefined when missing, invalid, or outside bounds. */
+function parseNum(params: URLSearchParams, key: string, min = 0, max = Infinity): number | undefined {
   const raw = params.get(key);
   if (raw === null || raw.trim() === '') return undefined;
   const v = Number(raw);
-  if (!isFinite(v) || v < min) return undefined;
+  if (!isFinite(v) || v < min || v > max) return undefined;
   return v;
 }
 
@@ -249,7 +262,10 @@ export default function DriverCalculator() {
   // Chart data
   const chartData = useMemo(() => {
     const pts: { drivers: number; minutes: number }[] = [];
-    const maxD = Math.max(20, (isFinite(activeDrivers) ? activeDrivers : 5) + 10);
+    const maxD = Math.min(
+      1_000,
+      Math.max(20, (isFinite(activeDrivers) ? activeDrivers : 5) + 10)
+    );
     for (let d = 1; d <= maxD; d++) {
       const t = completionTime(inputs, d);
       if (isFinite(t)) pts.push({ drivers: d, minutes: Math.round(t * 10) / 10 });
@@ -265,20 +281,20 @@ export default function DriverCalculator() {
       const p = new URLSearchParams(window.location.search);
       const m = p.get(URL_KEYS.mode);
       if (m === 'forward' || m === 'reverse') setMode(m);
-      const set = (key: string, setter: (v: number) => void, min = 0) => {
-        const v = parseNum(p, key, min);
+      const set = (key: string, setter: (v: number) => void, min = 0, max = Infinity) => {
+        const v = parseNum(p, key, min, max);
         if (v !== undefined) setter(v);
       };
-      set(URL_KEYS.cars, setCars, 1);
-      set(URL_KEYS.driveTime, setDriveTime);
-      set(URL_KEYS.shuttleWait, setShuttleWait);
-      set(URL_KEYS.rideBack, setRideBack);
-      set(URL_KEYS.loadTime, setLoadTime);
-      set(URL_KEYS.deadlineHours, setDeadlineHours, 0.1);
-      set(URL_KEYS.givenDrivers, setGivenDrivers, 1);
-      set(URL_KEYS.shuttleSeats, setShuttleSeats, 1);
-      set(URL_KEYS.shuttleCount, setShuttleCount, 1);
-      set(URL_KEYS.shuttleCycleTime, setShuttleCycleTime, 1);
+      set(URL_KEYS.cars, setCars, 1, INPUT_LIMITS.cars);
+      set(URL_KEYS.driveTime, setDriveTime, 0, INPUT_LIMITS.driveTime);
+      set(URL_KEYS.shuttleWait, setShuttleWait, 0, INPUT_LIMITS.shuttleWait);
+      set(URL_KEYS.rideBack, setRideBack, 0, INPUT_LIMITS.rideBack);
+      set(URL_KEYS.loadTime, setLoadTime, 0, INPUT_LIMITS.loadTime);
+      set(URL_KEYS.deadlineHours, setDeadlineHours, 0.1, INPUT_LIMITS.deadlineHours);
+      set(URL_KEYS.givenDrivers, setGivenDrivers, 1, INPUT_LIMITS.givenDrivers);
+      set(URL_KEYS.shuttleSeats, setShuttleSeats, 1, INPUT_LIMITS.shuttleSeats);
+      set(URL_KEYS.shuttleCount, setShuttleCount, 1, INPUT_LIMITS.shuttleCount);
+      set(URL_KEYS.shuttleCycleTime, setShuttleCycleTime, 1, INPUT_LIMITS.shuttleCycleTime);
       const sh = p.get(URL_KEYS.showShuttle);
       if (sh === '1' || sh === '0') setShowShuttle(sh === '1');
     } finally {
@@ -368,7 +384,7 @@ export default function DriverCalculator() {
   };
 
   const numInput = useCallback(
-    (label: string, value: number, setter: (v: number) => void, icon: React.ReactNode, unit: string, tip?: string, min = 0) => (
+    (label: string, value: number, setter: (v: number) => void, icon: React.ReactNode, unit: string, tip?: string, min = 0, max = Infinity) => (
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5">
           <span className="text-primary">{icon}</span>
@@ -390,10 +406,11 @@ export default function DriverCalculator() {
           <Input
             type="number"
             min={min}
+            max={isFinite(max) ? max : undefined}
             value={value}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
               const v = parseFloat(e?.target?.value ?? '0');
-              setter(isNaN(v) ? 0 : Math.max(min, v));
+              setter(isNaN(v) ? min : Math.min(max, Math.max(min, v)));
             }}
             className="pr-12 font-mono tabular-nums"
           />
@@ -460,19 +477,19 @@ export default function DriverCalculator() {
                   <CardDescription>Configure your move details</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-5">
-                  {numInput('Cars to Move', cars, setCars, <Truck className="h-4 w-4" />, 'cars', 'Total number of vehicles to relocate', 1)}
-                  {numInput('One-Way Drive Time', driveTime, setDriveTime, <ArrowRight className="h-4 w-4" />, 'min', 'Time to drive one car from pickup to destination')}
-                  {numInput('Shuttle Wait Time', shuttleWait, setShuttleWait, <Timer className="h-4 w-4" />, 'min', 'Average time a driver waits for the shuttle after drop-off')}
-                  {numInput('Shuttle Ride Back', rideBack, setRideBack, <Bus className="h-4 w-4" />, 'min', 'Time the shuttle takes to return driver to the pickup lot')}
-                  {numInput('Load / Handoff Time', loadTime, setLoadTime, <Package className="h-4 w-4" />, 'min', 'Paperwork, keys, inspection per car (default 5 min)')}
+                  {numInput('Cars to Move', cars, setCars, <Truck className="h-4 w-4" />, 'cars', 'Total number of vehicles to relocate', 1, INPUT_LIMITS.cars)}
+                  {numInput('One-Way Drive Time', driveTime, setDriveTime, <ArrowRight className="h-4 w-4" />, 'min', 'Time to drive one car from pickup to destination', 0, INPUT_LIMITS.driveTime)}
+                  {numInput('Shuttle Wait Time', shuttleWait, setShuttleWait, <Timer className="h-4 w-4" />, 'min', 'Average time a driver waits for the shuttle after drop-off', 0, INPUT_LIMITS.shuttleWait)}
+                  {numInput('Shuttle Ride Back', rideBack, setRideBack, <Bus className="h-4 w-4" />, 'min', 'Time the shuttle takes to return driver to the pickup lot', 0, INPUT_LIMITS.rideBack)}
+                  {numInput('Load / Handoff Time', loadTime, setLoadTime, <Package className="h-4 w-4" />, 'min', 'Paperwork, keys, inspection per car (default 5 min)', 0, INPUT_LIMITS.loadTime)}
 
                   <Separator />
 
                   <TabsContent value="forward" className="mt-0 p-0">
-                    {numInput('Target Deadline', deadlineHours, setDeadlineHours, <Clock className="h-4 w-4" />, 'hours', 'Available window to complete the move', 0.1)}
+                    {numInput('Target Deadline', deadlineHours, setDeadlineHours, <Clock className="h-4 w-4" />, 'hours', 'Available window to complete the move', 0.1, INPUT_LIMITS.deadlineHours)}
                   </TabsContent>
                   <TabsContent value="reverse" className="mt-0 p-0">
-                    {numInput('Available Drivers', givenDrivers, setGivenDrivers, <Users className="h-4 w-4" />, 'drivers', 'How many drivers you have on hand', 1)}
+                    {numInput('Available Drivers', givenDrivers, setGivenDrivers, <Users className="h-4 w-4" />, 'drivers', 'How many drivers you have on hand', 1, INPUT_LIMITS.givenDrivers)}
                   </TabsContent>
 
                   <Separator />
@@ -494,9 +511,9 @@ export default function DriverCalculator() {
                         exit={{ opacity: 0, height: 0 }}
                         className="space-y-4 overflow-hidden"
                       >
-                        {numInput('Seats per Shuttle', shuttleSeats, setShuttleSeats, <Users className="h-4 w-4" />, 'seats', 'Passenger capacity of each shuttle', 1)}
-                        {numInput('Number of Shuttles', shuttleCount, setShuttleCount, <Bus className="h-4 w-4" />, 'shuttles', 'How many shuttle vehicles are running', 1)}
-                        {numInput('Shuttle Cycle Time', shuttleCycleTime, setShuttleCycleTime, <ArrowRightLeft className="h-4 w-4" />, 'min', 'Round-trip time for the shuttle itself', 1)}
+                        {numInput('Seats per Shuttle', shuttleSeats, setShuttleSeats, <Users className="h-4 w-4" />, 'seats', 'Passenger capacity of each shuttle', 1, INPUT_LIMITS.shuttleSeats)}
+                        {numInput('Number of Shuttles', shuttleCount, setShuttleCount, <Bus className="h-4 w-4" />, 'shuttles', 'How many shuttle vehicles are running', 1, INPUT_LIMITS.shuttleCount)}
+                        {numInput('Shuttle Cycle Time', shuttleCycleTime, setShuttleCycleTime, <ArrowRightLeft className="h-4 w-4" />, 'min', 'Round-trip time for the shuttle itself', 1, INPUT_LIMITS.shuttleCycleTime)}
                       </motion.div>
                     )}
                   </AnimatePresence>
