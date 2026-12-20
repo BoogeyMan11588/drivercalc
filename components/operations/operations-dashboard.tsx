@@ -83,7 +83,9 @@ export default function OperationsDashboard() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as MovementJob[];
-        // Browser storage is only available after mount; restore persisted jobs once.\n        // eslint-disable-next-line react-hooks/set-state-in-effect\n        if (Array.isArray(parsed)) setJobs(parsed);
+        // Browser storage is only available after mount; restore persisted jobs once.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (Array.isArray(parsed)) setJobs(parsed);
       }
     } catch {
       localStorage.removeItem(STORAGE_KEY);
