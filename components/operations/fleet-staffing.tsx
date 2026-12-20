@@ -62,7 +62,7 @@ export default function FleetStaffing() {
     const assignedStaff = Number(assetForm.assignedStaff);
     if (!assetForm.name.trim() || !Number.isFinite(capacity) || capacity <= 0 || !Number.isInteger(assignedStaff) || assignedStaff < 0) return;
     setAssets((current) => [{ id: makeId(), ...assetForm, name: assetForm.name.trim(), capacity, capacityUnit: capacityUnits[assetForm.capacityType], assignedStaff, notes: assetForm.notes.trim() }, ...current]);
-    setAssetForm({ name: '', category: 'Shuttle van', capacityType: 'employee_transport', capacity: '12', cycleMinutes: '30', status: 'available', assignedStaff: '1', notes: '' });
+    setAssetForm({ name: '', category: 'Shuttle van', capacityType: 'employee_transport', capacity: '12', status: 'available', assignedStaff: '1', notes: '' });
   }
 
   function addStaff(event: React.FormEvent<HTMLFormElement>) {
