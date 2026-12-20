@@ -68,7 +68,7 @@ import { availableStaffCount, capacitySummary, effectiveCapacity, type FleetAsse
 
 const fleetAsset = (overrides: Partial<FleetAsset> = {}): FleetAsset => ({
   id: 'asset-1', name: 'Shuttle 1', category: 'Van', capacityType: 'employee_transport',
-  capacity: 12, capacityUnit: 'seats', cycleMinutes: 30, status: 'available',
+  capacity: 12, capacityUnit: 'seats', status: 'available',
   assignedStaff: 1, notes: '', ...overrides,
 });
 
@@ -86,7 +86,7 @@ test('workforce equipment requires assigned staff to contribute capacity', () =>
 test('capacity summary keeps the three capacity types separate', () => {
   const result = capacitySummary([
     fleetAsset(),
-    fleetAsset({ id: 'car-hauler', capacityType: 'vehicle_transport', capacity: 8, capacityUnit: 'vehicles / cycle' }),
+    fleetAsset({ id: 'car-hauler', capacityType: 'vehicle_transport', capacity: 8, capacityUnit: 'vehicle slots' }),
     fleetAsset({ id: 'crew', capacityType: 'workforce_equipment', capacity: 5, capacityUnit: 'workers / shift' }),
   ]);
   assert.equal(result.totalAssets, 3);

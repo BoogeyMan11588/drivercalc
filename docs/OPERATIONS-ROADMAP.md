@@ -8,7 +8,8 @@ Evolve the current driver calculator into a configurable fleet and workforce ope
 
 - **Dashboard:** active jobs, vehicles in scope, staffing requirement, projected completion, bottlenecks, weather outlook.
 - **Job planner:** jobs, vehicle batches, pickup/drop-off locations, priorities, target windows, status.
-- **Route and shuttle planner:** routes, travel times, shuttle fleet, seats, cycle times, capacity constraints.
+- **Operations planning:** user-defined operating areas, work types, scope, routes, pickup/drop-off points, cycle-time estimates, staffing requirements and deadlines.
+- **Fleet management:** asset records, physical capacity, availability, maintenance status and staff assignments. Fleet records do not prescribe operating times.
 - **Workforce planner:** driver roster, availability, shift duration, breaks, assignments, overtime and staffing gaps.
 - **Analytics:** theoretical vs operational capacity, vehicles per driver, cycle time, labor hours per vehicle, actual vs estimated output.
 - **Reports:** daily staffing, movement summaries, labor projections, overtime and printable/exportable reports.
@@ -59,7 +60,8 @@ The first weather integration uses Open-Meteo:
 ## Design principles
 
 - Keep calculations independent from React components.
-- Make assumptions visible and editable.
+- Make assumptions visible and editable by the user.
+- Keep fleet asset records separate from job-, route- and area-specific operating assumptions.
 - Separate theoretical, operational and actual performance.
 - Do not treat weather forecasts as safety instructions.
 - Keep sensitive workforce data out of public URLs and client-side logs.

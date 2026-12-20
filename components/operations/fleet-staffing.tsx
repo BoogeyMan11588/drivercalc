@@ -13,7 +13,7 @@ const capacityLabels: Record<CapacityType, string> = {
   workforce_equipment: 'Workforce / work units',
 };
 const capacityUnits: Record<CapacityType, string> = {
-  vehicle_transport: 'vehicles / cycle',
+  vehicle_transport: 'vehicle slots',
   employee_transport: 'seats',
   workforce_equipment: 'workers / jobs per shift',
 };
@@ -31,7 +31,7 @@ export default function FleetStaffing() {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<'fleet' | 'staff'>('fleet');
-  const [assetForm, setAssetForm] = useState({ name: '', category: 'Shuttle van', capacityType: 'employee_transport' as CapacityType, capacity: '12', cycleMinutes: '30', status: 'available' as AssetStatus, assignedStaff: '1', notes: '' });
+  const [assetForm, setAssetForm] = useState({ name: '', category: 'Shuttle van', capacityType: 'employee_transport' as CapacityType, capacity: '12', status: 'available' as AssetStatus, assignedStaff: '1', notes: '' });
   const [staffForm, setStaffForm] = useState({ name: '', role: 'Driver', shift: 'Day', qualifications: '' });
 
   useEffect(() => {
@@ -59,11 +59,10 @@ export default function FleetStaffing() {
   function addAsset(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const capacity = Number(assetForm.capacity);
-    const cycleMinutes = Number(assetForm.cycleMinutes);
     const assignedStaff = Number(assetForm.assignedStaff);
-    if (!assetForm.name.trim() || !Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(cycleMinutes) || cycleMinutes < 0 || !Number.isInteger(assignedStaff) || assignedStaff < 0) return;
-    setAssets((current) => [{ id: makeId(), ...assetForm, name: assetForm.name.trim(), capacity, capacityUnit: capacityUnits[assetForm.capacityType], cycleMinutes, assignedStaff, notes: assetForm.notes.trim() }, ...current]);
-    setAssetForm({ name: '', category: 'Shuttle van', capacityType: 'employee_transport', capacity: '12', cycleMinutes: '30', status: 'available', assignedStaff: '1', notes: '' });
+    if (!assetForm.name.trim() || !Number.isFinite(capacity) || capacity <= 0 || !Number.isInteger(assignedStaff) || assignedStaff < 0) return;
+    setAssets((current) => [{ id: makeId(), ...assetForm, name: assetForm.name.trim(), capacity, capacityUnit: capacityUnits[assetForm.capacityType], assignedStaff, notes: assetForm.notes.trim() }, ...current]);
+    setAssetForm({ name: '', category: 'Shuttle van', capacityType: 'employee_transport', capacity: '12', status: 'available', assignedStaff: '1', notes: '' });
   }
 
   function addStaff(event: React.FormEvent<HTMLFormElement>) {
@@ -81,6 +80,7 @@ export default function FleetStaffing() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Resource planning</p>
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">Fleet & staffing</h1>
           <p className="mt-2 text-sm text-muted-foreground">Maintain fleet assets, configurable capacity, and the employee roster.</p>
+          <Link href="/assignments" className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Manage staff assignments <Users className="h-4 w-4" /></Link>
         </div>
         <div className="flex gap-2 rounded-lg border border-border p-1">
           <button onClick={() => setTab('fleet')} className={tab === 'fleet' ? 'rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground' : 'rounded-md px-4 py-2 text-sm'}>Fleet</button>
@@ -98,19 +98,18 @@ export default function FleetStaffing() {
       {tab === 'fleet' ? (
         <>
           <section className="grid gap-3 md:grid-cols-3">
-            <CapacityCard icon={<CarFront className="h-5 w-5" />} title="Vehicle transport" value={summary.capacity.vehicle_transport ?? 0} unit="vehicles / cycle" />
+            <CapacityCard icon={<CarFront className="h-5 w-5" />} title="Vehicle transport" value={summary.capacity.vehicle_transport ?? 0} unit="vehicle slots" />
             <CapacityCard icon={<Bus className="h-5 w-5" />} title="Employee transport" value={summary.capacity.employee_transport ?? 0} unit="passenger seats" />
             <CapacityCard icon={<HardHat className="h-5 w-5" />} title="Workforce equipment" value={summary.capacity.workforce_equipment ?? 0} unit="workers / jobs per shift" />
           </section>
           <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
             <h2 className="font-display text-lg font-semibold">Register fleet asset</h2>
-            <p className="mb-4 text-sm text-muted-foreground">Set physical capacity once. Operational capacity is reduced to zero when an asset is in maintenance or out of service.</p>
+            <p className="mb-4 text-sm text-muted-foreground">Record each asset's physical capacity, availability, and staffing. Route times and work-cycle assumptions belong in Operations Planning.</p>
             <form onSubmit={addAsset} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Asset name / ID"><input required value={assetForm.name} onChange={e => setAssetForm(v => ({ ...v, name: e.target.value }))} placeholder="Shuttle 01" className={inputClass} /></Field>
               <Field label="Asset category"><input value={assetForm.category} onChange={e => setAssetForm(v => ({ ...v, category: e.target.value }))} placeholder="Shuttle van, car hauler, crew..." className={inputClass} /></Field>
               <Field label="Capacity type"><select value={assetForm.capacityType} onChange={e => setAssetForm(v => ({ ...v, capacityType: e.target.value as CapacityType }))} className={inputClass}><option value="vehicle_transport">Vehicle transport</option><option value="employee_transport">Employee transport</option><option value="workforce_equipment">Workforce equipment</option></select></Field>
               <Field label={capacityLabels[assetForm.capacityType]}><input required type="number" min="1" step="1" value={assetForm.capacity} onChange={e => setAssetForm(v => ({ ...v, capacity: e.target.value }))} className={inputClass} /></Field>
-              <Field label="Cycle time (minutes)"><input type="number" min="0" step="1" value={assetForm.cycleMinutes} onChange={e => setAssetForm(v => ({ ...v, cycleMinutes: e.target.value }))} className={inputClass} /></Field>
               <Field label="Assigned staff"><input type="number" min="0" step="1" value={assetForm.assignedStaff} onChange={e => setAssetForm(v => ({ ...v, assignedStaff: e.target.value }))} className={inputClass} /></Field>
               <Field label="Asset status"><select value={assetForm.status} onChange={e => setAssetForm(v => ({ ...v, status: e.target.value as AssetStatus }))} className={inputClass}>{Object.entries(assetStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
               <Field label="Notes"><input value={assetForm.notes} onChange={e => setAssetForm(v => ({ ...v, notes: e.target.value }))} placeholder="Restrictions, location, etc." className={inputClass} /></Field>
@@ -119,7 +118,7 @@ export default function FleetStaffing() {
           </section>
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border p-4"><h2 className="font-display text-lg font-semibold">Fleet register</h2><p className="text-xs text-muted-foreground">{assets.length} configured assets · saved in this browser</p></div>
-            {!loaded ? <p className="p-6 text-sm text-muted-foreground">Loading…</p> : assets.length === 0 ? <Empty text="No fleet assets registered. Add a shuttle, vehicle transporter, or piece of workforce equipment above." /> : <div className="divide-y divide-border">{assets.map(asset => <article key={asset.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_190px_190px_40px] md:items-center"><div><div className="font-semibold">{asset.name} <span className="ml-2 text-xs font-normal text-muted-foreground">{asset.category}</span></div><p className="mt-1 text-xs text-muted-foreground">{capacityLabels[asset.capacityType]}: {asset.capacity} · {asset.cycleMinutes || '—'} min cycle · {asset.assignedStaff} staff</p>{asset.notes && <p className="mt-1 text-xs text-muted-foreground">{asset.notes}</p>}</div><div className="text-sm"><span className="text-muted-foreground">Operational capacity</span><p className="font-semibold tabular-nums">{asset.status === 'maintenance' || asset.status === 'out_of_service' ? 0 : asset.capacity} {asset.capacityUnit}</p></div><select aria-label={'Status for ' + asset.name} value={asset.status} onChange={e => setAssets(current => current.map(item => item.id === asset.id ? { ...item, status: e.target.value as AssetStatus } : item))} className={inputClass}>{Object.entries(assetStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button aria-label={'Delete ' + asset.name} onClick={() => setAssets(current => current.filter(item => item.id !== asset.id))} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></article>)}</div>}
+            {!loaded ? <p className="p-6 text-sm text-muted-foreground">Loading…</p> : assets.length === 0 ? <Empty text="No fleet assets registered. Add a shuttle, vehicle transporter, or piece of workforce equipment above." /> : <div className="divide-y divide-border">{assets.map(asset => <article key={asset.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_190px_190px_40px] md:items-center"><div><div className="font-semibold">{asset.name} <span className="ml-2 text-xs font-normal text-muted-foreground">{asset.category}</span></div><p className="mt-1 text-xs text-muted-foreground">{capacityLabels[asset.capacityType]}: {asset.capacity} · {asset.assignedStaff} staff</p>{asset.notes && <p className="mt-1 text-xs text-muted-foreground">{asset.notes}</p>}</div><div className="text-sm"><span className="text-muted-foreground">Operational capacity</span><p className="font-semibold tabular-nums">{asset.status === 'maintenance' || asset.status === 'out_of_service' ? 0 : asset.capacity} {asset.capacityUnit}</p></div><select aria-label={'Status for ' + asset.name} value={asset.status} onChange={e => setAssets(current => current.map(item => item.id === asset.id ? { ...item, status: e.target.value as AssetStatus } : item))} className={inputClass}>{Object.entries(assetStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button aria-label={'Delete ' + asset.name} onClick={() => setAssets(current => current.filter(item => item.id !== asset.id))} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></article>)}</div>}
           </section>
         </>
       ) : (
@@ -150,7 +149,7 @@ function Metric({ label, value, icon }: { label: string; value: number; icon: Re
   return <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between text-xs text-muted-foreground">{label}<span className="text-primary">{icon}</span></div><p className="mt-3 font-mono text-3xl font-bold tabular-nums">{value}</p></div>;
 }
 function CapacityCard({ icon, title, value, unit }: { icon: React.ReactNode; title: string; value: number; unit: string }) {
-  return <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm font-medium">{icon}{title}</div><p className="mt-3 font-mono text-3xl font-bold tabular-nums">{value.toLocaleString()}</p><p className="text-xs text-muted-foreground">{unit} · available operational capacity</p></div>;
+  return <div className="rounded-xl border border-border bg-card p-4"><div className="flex items-center gap-2 text-sm font-medium">{icon}{title}</div><p className="mt-3 font-mono text-3xl font-bold tabular-nums">{value.toLocaleString()}</p><p className="text-xs text-muted-foreground">{unit} · configured fleet capacity</p></div>;
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block space-y-1.5"><span className="text-xs font-medium text-muted-foreground">{label}</span>{children}</label>; }
 function Empty({ text }: { text: string }) { return <div className="p-8 text-center text-sm text-muted-foreground">{text}</div>; }

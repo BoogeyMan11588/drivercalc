@@ -8,7 +8,6 @@ export interface FleetAsset {
   capacityType: CapacityType;
   capacity: number;
   capacityUnit: string;
-  cycleMinutes: number;
   status: AssetStatus;
   assignedStaff: number;
   notes: string;
