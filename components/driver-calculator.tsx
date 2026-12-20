@@ -19,6 +19,8 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import dynamic from 'next/dynamic';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { LayoutDashboard } from 'lucide-react';
+import Link from 'next/link';
 
 const CompletionChart = dynamic(() => import('@/components/completion-chart'), {
   ssr: false,
@@ -364,7 +366,15 @@ export default function DriverCalculator() {
               <p className="text-xs text-muted-foreground hidden sm:block">Fleet logistics planning tool</p>
             </div>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="gap-1.5">
+              <Link href="/">
+                <LayoutDashboard className="h-4 w-4" />
+                <span>Ops Center</span>
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
