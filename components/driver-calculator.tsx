@@ -111,6 +111,28 @@ function csvCell(value: string | number): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+function utilStatus(pct: number) {
+  if (pct >= 75) {
+    return {
+      ring: 'ring-success',
+      glow: 'shadow-[0_0_20px_hsl(var(--success)/0.45)]',
+      text: 'text-success',
+    };
+  }
+  if (pct >= 50) {
+    return {
+      ring: 'ring-warning',
+      glow: 'shadow-[0_0_20px_hsl(var(--warning)/0.45)]',
+      text: 'text-warning',
+    };
+  }
+  return {
+    ring: 'ring-destructive',
+    glow: 'shadow-[0_0_20px_hsl(var(--destructive)/0.45)]',
+    text: 'text-destructive',
+  };
+}
+
 /* ─── Component ─── */
 
 export default function DriverCalculator() {
