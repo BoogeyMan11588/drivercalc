@@ -19,7 +19,7 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import dynamic from 'next/dynamic';
 import { ThemeToggle } from '@/components/theme-toggle';
-import Link from 'next/link';
+import NextLink from 'next/link';
 
 const CompletionChart = dynamic(() => import('@/components/completion-chart'), {
   ssr: false,
@@ -367,10 +367,10 @@ export default function DriverCalculator() {
           </div>
           <div className="flex items-center gap-2">
             <Button asChild variant="outline" size="sm" className="gap-1.5">
-              <Link href="/">
+              <NextLink href="/">
                 <LayoutDashboard className="h-4 w-4" />
                 <span>Ops Center</span>
-              </Link>
+              </NextLink>
             </Button>
             <ThemeToggle />
           </div>
