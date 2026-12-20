@@ -12,6 +12,10 @@ type ProbeResult = {
 export default function NetworkTestPage() {
   const [probe, setProbe] = useState<ProbeResult>({ status: 'checking' });
   const [browserTime, setBrowserTime] = useState('');
+  const [pageUrl, setPageUrl] = useState('');
+  const [secure, setSecure] = useState(false);
+  const [browser, setBrowser] = useState('');
+  const [online, setOnline] = useState<boolean | null>(null);
 
   const runProbe = useCallback(async () => {
     setProbe({ status: 'checking' });
@@ -41,10 +45,12 @@ export default function NetworkTestPage() {
   }, []);
 
   useEffect(() => {
+    setPageUrl(window.location.href);
+    setSecure(window.location.protocol === 'https:');
+    setBrowser(navigator.userAgent);
+    setOnline(navigator.onLine);
     void runProbe();
   }, [runProbe]);
-
-  const secure = window.location.protocol === 'https:';
 
   return (
     <main className="min-h-screen bg-background px-5 py-10 text-foreground">
@@ -75,10 +81,10 @@ export default function NetworkTestPage() {
         <section className="rounded-xl border bg-card p-5">
           <h2 className="text-lg font-semibold">Browser connection</h2>
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div><dt className="text-sm text-muted-foreground">Page URL</dt><dd className="mt-1 break-all font-mono text-sm">{window.location.href}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Transport</dt><dd className="mt-1 text-sm">{secure ? 'HTTPS' : 'HTTP — HTTPS not enabled'}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Browser</dt><dd className="mt-1 break-all text-sm">{navigator.userAgent}</dd></div>
-            <div><dt className="text-sm text-muted-foreground">Online indicator</dt><dd className="mt-1 text-sm">{navigator.onLine ? 'Browser reports online' : 'Browser reports offline'}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Page URL</dt><dd className="mt-1 break-all font-mono text-sm">{pageUrl || 'Loading browser details…'}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Transport</dt><dd className="mt-1 text-sm">{pageUrl ? secure ? 'HTTPS' : 'HTTP — HTTPS not enabled' : '—'}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Browser</dt><dd className="mt-1 break-all text-sm">{browser || '—'}</dd></div>
+            <div><dt className="text-sm text-muted-foreground">Online indicator</dt><dd className="mt-1 text-sm">{online === null ? '—' : online ? 'Browser reports online' : 'Browser reports offline'}</dd></div>
           </dl>
         </section>
 
