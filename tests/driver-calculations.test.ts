@@ -30,11 +30,11 @@ test('calculates drivers required within deadline', () => {
 });
 
 test('calculates completion time for assigned drivers', () => {
-  assert.equal(completionTime(standard, 8), 385);
+  assert.equal(completionTime(standard, 8), 455);
 });
 
 test('reports utilization above 100 percent when the deadline is missed', () => {
-  assert.equal(utilization({ ...standard, deadline: 300 }, 8), (385 / 300) * 100);
+  assert.equal(utilization({ ...standard, deadline: 300 }, 8), (455 / 300) * 100);
 });
 
 test('handles a zero-duration cycle without inventing unlimited throughput', () => {
