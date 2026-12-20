@@ -161,7 +161,7 @@ export default function OperationsDashboard() {
             Plan vehicle movements, monitor work in progress, and coordinate yard activity.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">\n          <Link href="/fleet" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Fleet & staffing <Users className="h-4 w-4" /></Link>
           <Link href="/calculator" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">
             Driver calculator <ArrowRight className="h-4 w-4" />
           </Link>
