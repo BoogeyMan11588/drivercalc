@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Truck, Clock, Users, ArrowRightLeft, ChevronDown, ChevronUp,
   Calculator, Info, BarChart3, Bus, Timer, Package, AlertTriangle,
-  ArrowRight, TrendingUp, Gauge, Link, Copy, Printer, Download,
+  ArrowRight, TrendingUp, Gauge, Link, Copy, Printer, Download, LayoutDashboard,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,6 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import dynamic from 'next/dynamic';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 
 const CompletionChart = dynamic(() => import('@/components/completion-chart'), {
