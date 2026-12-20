@@ -29,110 +29,17 @@ const CompletionChart = dynamic(() => import('@/components/completion-chart'), {
   ),
 });
 
-/* ─── Math helpers ─── */
-
-interface CalcInputs {
-  cars: number;
-  driveTime: number;
-  shuttleWait: number;
-  rideBack: number;
-  loadTime: number;
-  deadline: number; // minutes
-}
-
-interface ShuttleInputs {
-  shuttleSeats: number;
-  shuttleCount: number;
-  shuttleCycleTime: number; // minutes round-trip for shuttle itself
-}
-
-function cycleTime(i: CalcInputs): number {
-  return (i?.loadTime ?? 0) + (i?.driveTime ?? 0) + (i?.shuttleWait ?? 0) + (i?.rideBack ?? 0);
-}
-
-/** How many cars one driver can move in `deadline` minutes */
-function carsPerDriver(i: CalcInputs): number {
-  const ct = cycleTime(i);
-  const firstCarTime = (i?.loadTime ?? 0) + (i?.driveTime ?? 0);
-  if (firstCarTime > (i?.deadline ?? 0)) return 0;
-  if (ct <= 0) return (i?.deadline ?? 0) >= firstCarTime ? 1 : 0;
-  return 1 + Math.floor(((i?.deadline ?? 0) - firstCarTime) / ct);
-}
-
-/** Minimum drivers needed to move all cars within deadline */
-function minDrivers(i: CalcInputs): number {
-  const cpd = carsPerDriver(i);
-  if (cpd <= 0) return Infinity;
-  return Math.ceil((i?.cars ?? 1) / cpd);
-}
-
-/** Time (minutes) for `driverCount` drivers to move all cars */
-function completionTime(i: CalcInputs, driverCount: number): number {
-  if (driverCount <= 0) return Infinity;
-  const carsEach = Math.ceil((i?.cars ?? 1) / driverCount);
-  if (carsEach <= 0) return 0;
-  const ct = cycleTime(i);
-  const firstCarTime = (i?.loadTime ?? 0) + (i?.driveTime ?? 0);
-  return (carsEach - 1) * ct + firstCarTime;
-}
-
-function utilization(i: CalcInputs, driverCount: number): number {
-  if (driverCount <= 0) return 0;
-  const ct = completionTime(i, driverCount);
-  const deadline = i?.deadline ?? 0;
-  if (ct <= 0 || !isFinite(ct) || deadline <= 0) return 0;
-  if (ct > deadline) return 0; // misses the deadline, so flag it red
-  return (ct / deadline) * 100;
-}
-
-function shuttleBottleneck(i: CalcInputs, driverCount: number, s: ShuttleInputs): { isBottleneck: boolean; msg: string } {
-  if ((s?.shuttleCycleTime ?? 0) <= 0 || (s?.shuttleSeats ?? 0) <= 0 || (s?.shuttleCount ?? 0) <= 0) {
-    return { isBottleneck: false, msg: '' };
-  }
-  const ct = cycleTime(i);
-  if (ct <= 0) return { isBottleneck: false, msg: '' };
-  // Driver throughput: how many drivers need a shuttle seat per minute
-  const driverDemandPerMin = driverCount / ct;
-  // Shuttle throughput: seats available per minute
-  const shuttleThroughputPerMin = ((s?.shuttleSeats ?? 1) * (s?.shuttleCount ?? 1)) / (s?.shuttleCycleTime ?? 1);
-  if (driverDemandPerMin > shuttleThroughputPerMin) {
-    return {
-      isBottleneck: true,
-      msg: `Shuttle capacity is a bottleneck. Drivers need ${driverDemandPerMin.toFixed(1)} seats/min but shuttles provide ${shuttleThroughputPerMin.toFixed(1)} seats/min. Add shuttles or seats to avoid delays.`,
-    };
-  }
-  return { isBottleneck: false, msg: `Shuttle capacity is sufficient (${shuttleThroughputPerMin.toFixed(1)} seats/min available vs ${driverDemandPerMin.toFixed(1)} needed).` };
-}
-
-function utilStatus(pct: number) {
-  if (pct >= 75) {
-    return {
-      ring: 'ring-success',
-      glow: 'shadow-[0_0_20px_hsl(var(--success)/0.45)]',
-      text: 'text-success',
-    };
-  }
-  if (pct >= 50) {
-    return {
-      ring: 'ring-warning',
-      glow: 'shadow-[0_0_20px_hsl(var(--warning)/0.45)]',
-      text: 'text-warning',
-    };
-  }
-  return {
-    ring: 'ring-destructive',
-    glow: 'shadow-[0_0_20px_hsl(var(--destructive)/0.45)]',
-    text: 'text-destructive',
-  };
-}
-
-function formatTime(minutes: number): string {
-  if (!isFinite(minutes) || minutes < 0) return '—';
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  if (h === 0) return `${m}m`;
-  return `${h}h ${m}m`;
-}
+import {
+  carsPerDriver,
+  completionTime,
+  cycleTime,
+  formatTime,
+  minDrivers,
+  shuttleBottleneck,
+  utilization,
+  type CalcInputs,
+  type ShuttleInputs,
+} from '@/lib/calculations/driver';
 
 /* ─── Share / export helpers ─── */
 
