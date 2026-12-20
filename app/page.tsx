@@ -1,5 +1,11 @@
-import DriverCalculator from '@/components/driver-calculator';
+import OperationsDashboard from '@/components/operations/operations-dashboard';
+import WeatherOutlook from '@/components/weather-outlook';
 
 export default function Home() {
-  return <DriverCalculator />;
+  return (
+    <>
+      <WeatherOutlook />
+      <OperationsDashboard />
+    </>
+  );
 }
