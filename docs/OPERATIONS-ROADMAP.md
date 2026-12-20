@@ -7,7 +7,7 @@ Evolve the current driver calculator into a configurable fleet and workforce ope
 ## Navigation and modules
 
 - **Dashboard:** active jobs, vehicles in scope, staffing requirement, projected completion, bottlenecks, weather outlook.
-- **Job planner:** jobs, vehicle batches, pickup/drop-off locations, priorities, target windows, status.
+- **Job planner:** jobs, vehicle batches, pickup/drop-off locations, priorities, target windows, status and job-level resource assignments.
 - **Operations planning:** user-defined operating areas, work types, scope, routes, pickup/drop-off points, cycle-time estimates, staffing requirements and deadlines.
 - **Fleet management:** asset records, physical capacity, availability, maintenance status and staff assignments. Fleet records do not prescribe operating times.
 - **Workforce planner:** driver roster, availability, shift duration, breaks, assignments, overtime and staffing gaps.
@@ -40,11 +40,13 @@ The first weather integration uses Open-Meteo:
 - Model jobs, batches, locations, routes, shuttles and workforce entities.
 - Add configurable operating assumptions and validation.
 - Preserve the current calculator as a standalone planning tool.
+- Add job-level assignments for multiple staff members and fleet assets, with availability checks across planned and active movements. (In progress)
 
 ### Phase 3 — Scheduling and workforce
 - Add shift templates, breaks, driver availability and overtime.
 - Model shuttle schedules and route capacity rather than relying only on a throughput warning.
 - Calculate operational capacity separately from theoretical capacity.
+- Add movement batches and schedule resource allocations against operating windows.
 
 ### Phase 4 — Performance and reporting
 - Capture actual work results.
