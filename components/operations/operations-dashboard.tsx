@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  Check,
   ClipboardList,
   Clock3,
   MapPinned,
@@ -13,6 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import type { FleetAsset, StaffMember } from '@/lib/operations/fleet';
 
 type Priority = 'low' | 'normal' | 'high' | 'urgent';
 type JobStatus = 'planned' | 'ready' | 'in_progress' | 'completed' | 'on_hold';
@@ -28,9 +30,13 @@ type MovementJob = {
   targetDeadline: string;
   status: JobStatus;
   createdAt: string;
+  assignedStaffIds?: string[];
+  assignedAssetIds?: string[];
 };
 
 const STORAGE_KEY = 'drivercalc-port-movement-jobs';
+const STAFF_KEY = 'drivercalc-staff-roster';
+const ASSET_KEY = 'drivercalc-fleet-assets';
 
 const statusLabels: Record<JobStatus, string> = {
   planned: 'Planned',
@@ -71,24 +77,43 @@ function makeId() {
     : `job-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+function isResourceReserved(job: MovementJob) {
+  return job.status !== 'completed' && job.status !== 'on_hold';
+}
+
 export default function OperationsDashboard() {
   const [jobs, setJobs] = useState<MovementJob[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [assets, setAssets] = useState<FleetAsset[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
+  const [draftStaffIds, setDraftStaffIds] = useState<string[]>([]);
+  const [draftAssetIds, setDraftAssetIds] = useState<string[]>([]);
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as MovementJob[];
+      const rawJobs = localStorage.getItem(STORAGE_KEY);
+      const rawStaff = localStorage.getItem(STAFF_KEY);
+      const rawAssets = localStorage.getItem(ASSET_KEY);
+      if (rawJobs) {
+        const parsed = JSON.parse(rawJobs) as MovementJob[];
         // Browser storage is only available after mount; restore persisted jobs once.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         if (Array.isArray(parsed)) setJobs(parsed);
       }
+      if (rawStaff) {
+        const parsed = JSON.parse(rawStaff) as StaffMember[];
+        if (Array.isArray(parsed)) setStaff(parsed);
+      }
+      if (rawAssets) {
+        const parsed = JSON.parse(rawAssets) as FleetAsset[];
+        if (Array.isArray(parsed)) setAssets(parsed);
+      }
     } catch {
-      localStorage.removeItem(STORAGE_KEY);
+      // Keep the dashboard usable if one browser-local record is malformed.
     } finally {
       setLoaded(true);
     }
@@ -137,6 +162,8 @@ export default function OperationsDashboard() {
       targetDeadline: form.targetDeadline,
       status: 'planned',
       createdAt: new Date().toISOString(),
+      assignedStaffIds: [],
+      assignedAssetIds: [],
     }, ...current]);
     setForm(emptyForm);
     setError('');
@@ -145,10 +172,43 @@ export default function OperationsDashboard() {
 
   function updateStatus(id: string, status: JobStatus) {
     setJobs((current) => current.map((job) => job.id === id ? { ...job, status } : job));
+    if (status === 'completed' || status === 'on_hold') setEditingJobId((current) => current === id ? null : current);
   }
 
   function deleteJob(id: string) {
     setJobs((current) => current.filter((job) => job.id !== id));
+    setEditingJobId((current) => current === id ? null : current);
+  }
+
+  function openAssignments(job: MovementJob) {
+    setDraftStaffIds(job.assignedStaffIds ?? []);
+    setDraftAssetIds(job.assignedAssetIds ?? []);
+    setEditingJobId(job.id);
+  }
+
+  function saveAssignments(jobId: string) {
+    setJobs((current) => current.map((job) => job.id === jobId
+      ? { ...job, assignedStaffIds: draftStaffIds, assignedAssetIds: draftAssetIds }
+      : job));
+    setEditingJobId(null);
+  }
+
+  function toggleId(id: string, selected: string[], setSelected: (value: string[]) => void) {
+    setSelected(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id]);
+  }
+
+  function availableForJob(job: MovementJob) {
+    const otherActiveJobs = jobs.filter((item) => item.id !== job.id && isResourceReserved(item));
+    const reservedStaffIds = new Set(otherActiveJobs.flatMap((item) => item.assignedStaffIds ?? []));
+    const reservedAssetIds = new Set(otherActiveJobs.flatMap((item) => item.assignedAssetIds ?? []));
+    return {
+      staff: staff.filter((person) =>
+        (person.status === 'available' || (job.assignedStaffIds ?? []).includes(person.id))
+        && !reservedStaffIds.has(person.id)),
+      assets: assets.filter((asset) =>
+        (asset.status === 'available' || (job.assignedAssetIds ?? []).includes(asset.id))
+        && !reservedAssetIds.has(asset.id)),
+    };
   }
 
   return (
@@ -241,35 +301,118 @@ export default function OperationsDashboard() {
           </div>
         ) : (
           <div className="divide-y divide-border">
-            {jobs.map((job) => (
-              <article key={job.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_180px_160px_36px] lg:items-center">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">{job.reference}</h3>
-                    <span className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${priorityStyles[job.priority]}`}>{job.priority}</span>
-                    {job.vesselOrYard && <span className="text-xs text-muted-foreground">{job.vesselOrYard}</span>}
+            {jobs.map((job) => {
+              const assignedStaff = (job.assignedStaffIds ?? []).map((id) => staff.find((person) => person.id === id)).filter((person): person is StaffMember => Boolean(person));
+              const assignedAssets = (job.assignedAssetIds ?? []).map((id) => assets.find((asset) => asset.id === id)).filter((asset): asset is FleetAsset => Boolean(asset));
+              const isEditing = editingJobId === job.id;
+              const options = availableForJob(job);
+              return (
+                <article key={job.id} className="space-y-3 p-4">
+                  <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px_auto_36px] lg:items-center">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold">{job.reference}</h3>
+                        <span className={`rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${priorityStyles[job.priority]}`}>{job.priority}</span>
+                        {job.vesselOrYard && <span className="text-xs text-muted-foreground">{job.vesselOrYard}</span>}
+                      </div>
+                      <p className="mt-1 text-sm text-muted-foreground">{job.pickupLocation} <ArrowRight className="mx-1 inline h-3 w-3" /> {job.dropoffLocation}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{job.vehicleCount.toLocaleString()} vehicles{job.targetDeadline ? ` · Due ${new Date(job.targetDeadline).toLocaleString()}` : ''}</p>
+                    </div>
+                    <div>
+                      <label htmlFor={`status-${job.id}`} className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Job status</label>
+                      <select id={`status-${job.id}`} value={job.status} onChange={(e) => updateStatus(job.id, e.target.value as JobStatus)} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${statusStyles[job.status]}`}>
+                        {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    </div>
+                    <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
+                      <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
+                    </button>
+                    <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{job.pickupLocation} <ArrowRight className="mx-1 inline h-3 w-3" /> {job.dropoffLocation}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{job.vehicleCount.toLocaleString()} vehicles{job.targetDeadline ? ` · Due ${new Date(job.targetDeadline).toLocaleString()}` : ''}</p>
-                </div>
-                <div>
-                  <label htmlFor={`status-${job.id}`} className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Job status</label>
-                  <select id={`status-${job.id}`} value={job.status} onChange={(e) => updateStatus(job.id, e.target.value as JobStatus)} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${statusStyles[job.status]}`}>
-                    {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground"><Users className="h-4 w-4" /> Staffing not assigned</div>
-                <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
-              </article>
-            ))}
+
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {assignedStaff.length} staff assigned</span>
+                    <span className="inline-flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" /> {assignedAssets.length} fleet assets assigned</span>
+                    {assignedStaff.length > 0 && <span>Staff: {assignedStaff.map((person) => person.name).join(', ')}</span>}
+                    {assignedAssets.length > 0 && <span>Fleet: {assignedAssets.map((asset) => asset.name).join(', ')}</span>}
+                  </div>
+
+                  {isEditing && (
+                    <section className="rounded-lg border border-border bg-muted/20 p-4">
+                      <div className="mb-3">
+                        <h4 className="font-semibold">Assign resources to {job.reference}</h4>
+                        <p className="text-xs text-muted-foreground">Choose available roster members and fleet assets. Resources assigned to another planned or active movement are unavailable here.</p>
+                      </div>
+                      <div className="grid gap-5 md:grid-cols-2">
+                        <ResourceChoices
+                          title="Staff"
+                          emptyMessage="No available staff. Add employees in Fleet & Staffing or release them from another assignment."
+                          items={options.staff.map((person) => ({ id: person.id, label: person.name, detail: `${person.role} · ${person.shift} shift` }))}
+                          selected={draftStaffIds}
+                          onToggle={(id) => toggleId(id, draftStaffIds, setDraftStaffIds)}
+                        />
+                        <ResourceChoices
+                          title="Fleet"
+                          emptyMessage="No available fleet assets. Add assets in Fleet & Staffing or release them from another movement."
+                          items={options.assets.map((asset) => ({ id: asset.id, label: asset.name, detail: `${asset.category} · ${asset.capacity} ${asset.capacityUnit}` }))}
+                          selected={draftAssetIds}
+                          onToggle={(id) => toggleId(id, draftAssetIds, setDraftAssetIds)}
+                        />
+                      </div>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button onClick={() => saveAssignments(job.id)} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground"><Check className="h-4 w-4" /> Save assignments</button>
+                        <button onClick={() => setEditingJobId(null)} className="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted">Cancel</button>
+                      </div>
+                      {(!staff.length || !assets.length) && <p className="mt-3 text-xs text-muted-foreground">Register staff and fleet assets first. This uses the same browser-local roster as Fleet & Staffing.</p>}
+                    </section>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Initial operations module: job records are stored in this browser only. Shared users, server-side persistence, driver assignments, and live port-system integrations are later phases.
+        Movement assignments are saved with each job in this browser. Completing or putting a job on hold releases its resources for other movements. Shared users and cross-device synchronization require a later persistence phase.
       </p>
     </main>
+  );
+}
+
+function ResourceChoices({
+  title,
+  items,
+  selected,
+  onToggle,
+  emptyMessage,
+}: {
+  title: string;
+  items: { id: string; label: string; detail: string }[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  emptyMessage: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h5 className="text-sm font-semibold">{title}</h5>
+        <span className="text-xs text-muted-foreground">{selected.length} selected</span>
+      </div>
+      {items.length === 0 ? <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">{emptyMessage}</p> : (
+        <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+          {items.map((item) => (
+            <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-muted">
+              <input type="checkbox" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} className="h-4 w-4 accent-primary" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{item.label}</span>
+                <span className="block text-xs text-muted-foreground">{item.detail}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
