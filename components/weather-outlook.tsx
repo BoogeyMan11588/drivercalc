@@ -103,7 +103,7 @@ export default function WeatherOutlook() {
       if (saved) {
         const parsed = JSON.parse(saved) as WeatherLocation;
         if (Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) {
-          setLocation(parsed);
+          // Restore the saved browser location after hydration.\n          // eslint-disable-next-line react-hooks/set-state-in-effect\n          setLocation(parsed);
         }
       }
     } catch {
