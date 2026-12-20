@@ -171,7 +171,9 @@ export default function OperationsDashboard() {
   }
 
   function updateStatus(id: string, status: JobStatus) {
-    setJobs((current) => current.map((job) => job.id === id ? { ...job, status } : job));
+    setJobs((current) => current.map((job) => job.id === id
+      ? { ...job, status, ...(status === 'completed' || status === 'on_hold' ? { assignedStaffIds: [], assignedAssetIds: [] } : {}) }
+      : job));
     if (status === 'completed' || status === 'on_hold') setEditingJobId((current) => current === id ? null : current);
   }
 
