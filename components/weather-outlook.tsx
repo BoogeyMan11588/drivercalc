@@ -177,7 +177,7 @@ export default function WeatherOutlook() {
   const submitZip = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = zip.trim();
-    if (!/^\\d{5}$/.test(value)) {
+    if (!/^\d{5}$/.test(value)) {
       setError('Enter a valid 5-digit US ZIP code.');
       return;
     }
@@ -242,7 +242,7 @@ export default function WeatherOutlook() {
                 maxLength={5}
                 placeholder="ZIP code"
                 value={zip}
-                onChange={(event) => setZip(event.target.value.replace(/\\D/g, '').slice(0, 5))}
+                onChange={(event) => setZip(event.target.value.replace(/\D/g, '').slice(0, 5))}
                 className="h-9 w-28 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
               />
               <button type="submit" disabled={loading} className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">
