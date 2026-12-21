@@ -23,7 +23,7 @@ export default function InvoicesPage(){
  function toggle(id:string){setSelected(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);setMethods(m=>({...m,[id]:m[id]||(jobs.find(j=>j.id===id)?.billingMethod||'labor')}));}
  function create(){
   setError('');if(!billTo.trim()){setError('Enter a customer or account name.');return;}if(!selected.length){setError('Select at least one movement.');return;}
-  const overridden=selected.filter(id=>overrides[id]!==undefined&&overrides[id]!==''&&(!overrideReasons[id]||!overrideReasons[id].trim()));
+  const overridden=selected.filter(id=>(methods[id]||jobs.find(j=>j.id===id)?.billingMethod||'labor')==='vehicle'&&overrides[id]!==undefined&&overrides[id]!==''&&(!overrideReasons[id]||!overrideReasons[id].trim()));
   if(overridden.length){setError('Enter a reason for each manual rate override.');return;}
   const groups=kind==='individual'?selected.map(id=>[id]):[selected];let count=Number(localStorage.getItem(CK)||'0');
   const created:Invoice[]=groups.map(ids=>{count++;const group=jobs.filter(j=>ids.includes(j.id));const lines: Line[] = group.flatMap<Line>(j => {
