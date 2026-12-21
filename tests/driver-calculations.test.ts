@@ -64,7 +64,7 @@ test('aggregates capacity only from available shuttles', () => {
   ]), 0.4);
 });
 
-import { availableStaffCount, capacitySummary, effectiveCapacity, type FleetAsset, type StaffMember } from '../lib/operations/fleet';
+import { availableStaffCount, capacitySummary, defaultCrewForAssets, effectiveCapacity, staffHasRole, type FleetAsset, type StaffMember, type StaffRole } from '../lib/operations/fleet';
 
 const fleetAsset = (overrides: Partial<FleetAsset> = {}): FleetAsset => ({
   id: 'asset-1', name: 'Shuttle 1', category: 'Van', capacityType: 'employee_transport',
@@ -103,4 +103,21 @@ test('counts only available staff', () => {
     { id: '3', name: 'C', role: 'Tech', shift: 'Night', status: 'off_duty', qualifications: '' },
   ];
   assert.equal(availableStaffCount(roster), 1);
+});
+
+
+test('derives default crew from the selected fleet assets without duplicates', () => {
+  assert.deepEqual(defaultCrewForAssets(['van-1', 'van-2'], [
+    { assetId: 'van-1', staffId: 'driver-1' },
+    { assetId: 'van-1', staffId: 'lead-1' },
+    { assetId: 'van-2', staffId: 'driver-1' },
+    { assetId: 'van-3', staffId: 'other' },
+  ]), ['driver-1', 'lead-1']);
+});
+
+test('matches employee qualifications by role ID and legacy role name', () => {
+  const roles: StaffRole[] = [{ id: 'driver', name: 'Driver', active: true }];
+  assert.equal(staffHasRole({ id: '1', name: 'A', role: '', roleIds: ['driver'], shift: 'Regular', status: 'available', qualifications: '' }, 'driver', roles), true);
+  assert.equal(staffHasRole({ id: '2', name: 'B', role: 'driver', shift: 'Regular', status: 'available', qualifications: '' }, 'driver', roles), true);
+  assert.equal(staffHasRole({ id: '3', name: 'C', role: 'Lead', shift: 'Regular', status: 'available', qualifications: '' }, 'driver', roles), false);
 });
