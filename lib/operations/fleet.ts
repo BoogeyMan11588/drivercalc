@@ -40,6 +40,10 @@ export interface StaffMember {
   shift: string;
   status: 'available' | 'assigned' | 'off_duty';
   qualifications: string;
+  /** Optional operational context used when reviewing overtime assignments. */
+  department?: string;
+  /** Date used as a seniority reference; displayed only, never auto-ranked. */
+  seniorityDate?: string;
 }
 
 export function effectiveCapacity(asset: FleetAsset): number {
