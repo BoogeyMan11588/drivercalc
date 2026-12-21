@@ -57,7 +57,7 @@ export default function StaffRoleManager() {
   return (
     <main className="mx-auto max-w-[900px] space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <Link href="/fleet-staffing" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/fleet" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to Fleet &amp; Staffing
         </Link>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Resource planning</p>
