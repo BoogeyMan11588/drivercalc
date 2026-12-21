@@ -80,9 +80,9 @@ export function AppShell({
           {header}
         </header>
 
-        <main className={cn('min-w-0', className)}>
+        <div className={cn('min-w-0', className)}>
           {children}
-        </main>
+        </div>
       </div>
     </div>
   )
