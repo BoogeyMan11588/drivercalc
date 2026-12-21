@@ -29,6 +29,7 @@ type MovementJob = {
   pickupLocation: string;
   dropoffLocation: string;
   vehicleCount: number;
+  billingMethod?: 'labor' | 'vehicle';
   priority: Priority;
   targetDeadline: string;
   plannedStart?: string;
@@ -113,6 +114,7 @@ const emptyForm = {
   pickupLocation: '',
   dropoffLocation: '',
   vehicleCount: '1',
+  billingMethod: 'labor' as 'labor' | 'vehicle',
   priority: 'normal' as Priority,
   targetDeadline: '',
   plannedStart: '',
@@ -249,6 +251,7 @@ export default function OperationsDashboard() {
       pickupLocation: form.pickupLocation.trim(),
       dropoffLocation: form.dropoffLocation.trim(),
       vehicleCount: count,
+      billingMethod: form.billingMethod,
       priority: form.priority,
       targetDeadline: form.targetDeadline,
       plannedStart: form.plannedStart,
@@ -406,6 +409,12 @@ export default function OperationsDashboard() {
             <Field label="Vehicle count">
               <input required type="number" min="1" max="100000" step="1" value={form.vehicleCount} onChange={(e) => updateForm('vehicleCount', e.target.value)} className={fieldClass} />
             </Field>
+            <Field label="Billing method">
+              <select value={form.billingMethod} onChange={(e) => updateForm('billingMethod', e.target.value as 'labor' | 'vehicle')} className={fieldClass}>
+                <option value="labor">Labor hours</option>
+                <option value="vehicle">Per vehicle</option>
+              </select>
+            </Field>
             <Field label="Pickup location">
               <input required value={form.pickupLocation} onChange={(e) => updateForm('pickupLocation', e.target.value)} placeholder="e.g. Vessel / lot / row" className={fieldClass} />
             </Field>
@@ -473,18 +482,18 @@ export default function OperationsDashboard() {
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">{job.pickupLocation} <ArrowRight className="mx-1 inline h-3 w-3" /> {job.dropoffLocation}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{job.vehicleCount.toLocaleString()} vehicles{job.targetDeadline ? ` · Due ${new Date(job.targetDeadline).toLocaleString()}` : ''}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Planned: {formatWindow(job)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Billing: {(job.billingMethod ?? 'labor') === 'vehicle' ? 'Per vehicle' : 'Labor hours'} · Planned: {formatWindow(job)}</p>
                     </div>
                     <div>
                       <label htmlFor={`status-${job.id}`} className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Job status</label>
-                      <select id={`status-${job.id}`} value={job.status} onChange={(e) => { const next = e.target.value as JobStatus; if (next === 'completed' && job.status !== 'completed') setCloseoutJobId(job.id); else updateStatus(job.id, next); }} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${statusStyles[job.status]}`}>
+                      <select id={`status-${job.id}`} value={job.status} onChange={(e) => { const next = e.target.value as JobStatus; if (next === 'completed' && job.status !== 'completed') { if ((job.billingMethod ?? 'labor') === 'vehicle') updateStatus(job.id, 'completed'); else setCloseoutJobId(job.id); } else updateStatus(job.id, next); }} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${statusStyles[job.status]}`}>
                         {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </div>
                     <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
                       <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
                     </button>
-                    {job.status === 'completed' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
+                    {job.status === 'completed' && (job.billingMethod ?? 'labor') === 'labor' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
                     <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
                   </div>
 
