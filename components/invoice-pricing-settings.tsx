@@ -50,7 +50,7 @@ export default function InvoicePricingSettings() {
       </div>)}
       <button type="button" onClick={() => setPricing(p => ({ ...p, laborTiers: [...p.laborTiers, { id: crypto.randomUUID(), label: '', positionMatch: '', hourlyRate: 0 }] }))} className="rounded border px-3 py-2 text-sm">Add labor tier</button>
     </div>
-    <label className="block max-w-xs text-xs text-muted-foreground">Per-vehicle billing rate<input type="number" min="0" step="0.01" value={pricing.vehicleUnitRate} onChange={e => setPricing(p => ({ ...p, vehicleUnitRate: Number(e.target.value) }))} className={input}/><span className="mt-1 block">Applied to the movement's vehicle count when Per vehicle is selected.</span></label>
+    <label className="block max-w-xs text-xs text-muted-foreground">Per-car billing rate<input type="number" min="0" step="0.01" value={pricing.vehicleUnitRate} onChange={e => setPricing(p => ({ ...p, vehicleUnitRate: Number(e.target.value) }))} className={input}/><span className="mt-1 block">Applied to the number of cars moved when Per car is selected.</span></label>
     <button type="button" disabled={!loaded} onClick={save} className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">Save billing rates</button>
   </section>;
 }
