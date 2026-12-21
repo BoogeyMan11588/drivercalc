@@ -76,7 +76,7 @@ export default function ResourceAssignments() {
       <h2 className="font-display text-lg font-semibold">Create assignment</h2>
       <form onSubmit={assign} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field label="Fleet asset"><select required value={assetId} onChange={e => setAssetId(e.target.value)} className={inputClass}><option value="">Select asset</option>{availableAssets.map(a => <option key={a.id} value={a.id}>{a.name} · {a.category}</option>)}</select></Field>
-        <Field label="Available employee"><select required value={staffId} onChange={e => setStaffId(e.target.value)} className={inputClass}><option value="">Select employee</option>{availableStaff.map(s => <option key={s.id} value={s.id}>{s.name} · {s.role} · {s.shift}</option>)}</select></Field>
+        <Field label="Available employee"><select required value={staffId} onChange={e => setStaffId(e.target.value)} className={inputClass}><option value="">Select employee</option>{availableStaff.map(s => <option key={s.id} value={s.id}>{s.name} · {s.shift}</option>)}</select></Field>
         <button disabled={!loaded || !assetId || !staffId} className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"><Plus className="h-4 w-4" /> Assign</button>
       </form>
       {(!assets.length || !staff.length) && <p className="mt-3 text-xs text-muted-foreground">Register fleet assets and employees first. This page reads the same browser-local records as Fleet & Staffing.</p>}
