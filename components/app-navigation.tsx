@@ -64,10 +64,10 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Link href="/" className={`flex h-14 shrink-0 items-center gap-3 border-b border-border px-2 ${collapsed ? 'justify-center' : 'px-2'}`}>
+      <Link href="/" className={`flex h-14 shrink-0 items-center gap-3 border-b border-border px-2 ${collapsed ? 'lg:justify-center' : ''}`}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">DC</span>
         {!collapsed && (
-          <span className="min-w-0">
+          <span className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
             <span className="block font-display text-base font-bold leading-tight">DriverCalc</span>
             <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Port operations</span>
           </span>
@@ -78,7 +78,7 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
         {groups.map(group => (
           <section key={group.label} className="space-y-1">
             {!collapsed && (
-              <h2 className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <h2 className={`px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground ${collapsed ? 'lg:hidden' : ''}`}>
                 {group.label}
               </h2>
             )}
@@ -95,8 +95,8 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
                   className={`group flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors ${collapsed ? 'justify-center px-0' : 'px-3'} ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                 >
                   <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                  {active && !collapsed && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
+                  <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
+                  {active && <span className={`ml-auto h-1.5 w-1.5 rounded-full bg-primary ${collapsed ? 'lg:hidden' : ''}`} />}
                 </Link>
               )
             })}
@@ -104,13 +104,12 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
         ))}
       </nav>
 
-      <div className={`shrink-0 border-t border-border pt-4 text-xs text-muted-foreground ${collapsed ? 'text-center' : 'px-2'}`}>
-        {collapsed ? <span title="Browser-local workspace">●</span> : (
-          <>
-            <p className="font-medium text-foreground">Workspace</p>
-            <p className="mt-1">Browser-local data</p>
-          </>
-        )}
+      <div className={`shrink-0 border-t border-border pt-4 text-xs text-muted-foreground ${collapsed ? 'lg:text-center' : 'px-2'}`}>
+        <div className={collapsed ? 'lg:hidden' : ''}>
+          <p className="font-medium text-foreground">Workspace</p>
+          <p className="mt-1">Browser-local data</p>
+        </div>
+        {collapsed && <span className="hidden lg:inline" title="Browser-local workspace">●</span>}
       </div>
     </div>
   )
