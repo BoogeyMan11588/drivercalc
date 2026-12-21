@@ -95,3 +95,15 @@ export function staffHasRole(member: StaffMember, roleId: string, roles: StaffRo
   const role = roles.find((item) => item.id === roleId);
   return Boolean(role && member.role?.trim().toLocaleLowerCase() === role.name.trim().toLocaleLowerCase());
 }
+
+export type AssetStaffPosition = 'driver' | 'lead' | 'crew';
+
+/** Shuttle vans have dedicated driver and lead positions; other assets use general crew. */
+export function isVanAsset(asset: FleetAsset): boolean {
+  return /van|shuttle/i.test(asset.category);
+}
+
+/** Driver and Lead assignments require the matching employee qualification. */
+export function staffCanFillAssetPosition(member: StaffMember, position: AssetStaffPosition, roles: StaffRole[]): boolean {
+  return position === 'crew' || staffHasRole(member, position, roles);
+}
