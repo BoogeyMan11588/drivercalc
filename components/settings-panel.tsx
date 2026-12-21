@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
+import OrganizationSettings from '@/components/organization-settings';
 
 type Preferences = { accent: string; density: 'comfortable' | 'compact'; defaultView: 'operations' | 'fleet' };
 const PREFS_KEY = 'drivercalc-user-preferences';
@@ -115,6 +116,7 @@ export default function SettingsPanel() {
         <Field label="Default dashboard"><select value={preferences.defaultView} onChange={event => update('defaultView', event.target.value as Preferences['defaultView'])} className={fieldClass}><option value="operations">Operations overview</option><option value="fleet">Fleet & staffing</option></select></Field>
         <p className="text-xs text-muted-foreground">Saved as a preference; automatic routing to the selected page is not enabled yet.</p>
       </section>
+      <OrganizationSettings />
       <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
         <div><h2 className="font-semibold">Weather</h2><p className="text-sm text-muted-foreground">Manage the saved weather location.</p></div>
         <p className="text-sm text-muted-foreground">Saved location: {weatherConfigured ? 'Configured' : 'Not configured'}</p>
