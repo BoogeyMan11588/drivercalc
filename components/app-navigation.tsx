@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
-  Activity,
+  Truck,
   CalendarDays,
   CarFront,
   ClipboardList,
@@ -33,7 +33,7 @@ const groups: NavGroup[] = [
   {
     label: 'Fleet & resources',
     items: [
-      { label: 'Fleet & staffing', href: '/fleet', icon: Activity },
+      { label: 'Fleet & staffing', href: '/fleet', icon: Truck },
       { label: 'Resource assignments', href: '/assignments', icon: ClipboardList },
     ],
   },
