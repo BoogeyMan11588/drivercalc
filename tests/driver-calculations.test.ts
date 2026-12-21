@@ -64,7 +64,7 @@ test('aggregates capacity only from available shuttles', () => {
   ]), 0.4);
 });
 
-import { availableStaffCount, capacitySummary, defaultCrewForAssets, effectiveCapacity, staffHasRole, type FleetAsset, type StaffMember, type StaffRole } from '../lib/operations/fleet';
+import { availableStaffCount, capacitySummary, defaultCrewForAssets, effectiveCapacity, isVanAsset, staffCanFillAssetPosition, staffHasRole, type FleetAsset, type StaffMember, type StaffRole } from '../lib/operations/fleet';
 
 const fleetAsset = (overrides: Partial<FleetAsset> = {}): FleetAsset => ({
   id: 'asset-1', name: 'Shuttle 1', category: 'Van', capacityType: 'employee_transport',
@@ -120,4 +120,24 @@ test('matches employee qualifications by role ID and legacy role name', () => {
   assert.equal(staffHasRole({ id: '1', name: 'A', role: '', roleIds: ['driver'], shift: 'Regular', status: 'available', qualifications: '' }, 'driver', roles), true);
   assert.equal(staffHasRole({ id: '2', name: 'B', role: 'driver', shift: 'Regular', status: 'available', qualifications: '' }, 'driver', roles), true);
   assert.equal(staffHasRole({ id: '3', name: 'C', role: 'Lead', shift: 'Regular', status: 'available', qualifications: '' }, 'driver', roles), false);
+});
+
+
+test('identifies shuttle vans for dedicated staffing positions', () => {
+  assert.equal(isVanAsset(fleetAsset({ category: 'Shuttle van' })), true);
+  assert.equal(isVanAsset(fleetAsset({ category: 'Crew shuttle' })), true);
+  assert.equal(isVanAsset(fleetAsset({ category: 'Car hauler' })), false);
+});
+
+test('requires Driver and Lead qualifications for dedicated van positions', () => {
+  const roles: StaffRole[] = [
+    { id: 'driver', name: 'Driver', active: true },
+    { id: 'lead', name: 'Lead', active: true },
+  ];
+  const driver: StaffMember = { id: 'd', name: 'Driver', role: '', roleIds: ['driver'], shift: 'Regular', status: 'available', qualifications: '' };
+  const lead: StaffMember = { id: 'l', name: 'Lead', role: 'Lead', shift: 'Regular', status: 'available', qualifications: '' };
+  assert.equal(staffCanFillAssetPosition(driver, 'driver', roles), true);
+  assert.equal(staffCanFillAssetPosition(driver, 'lead', roles), false);
+  assert.equal(staffCanFillAssetPosition(lead, 'lead', roles), true);
+  assert.equal(staffCanFillAssetPosition(lead, 'crew', roles), true);
 });

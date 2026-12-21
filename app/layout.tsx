@@ -27,22 +27,23 @@ const jetBrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'http://localhost:3000'),
-  title: 'Driver Calculator — Logistics Fleet Planning',
-  description: 'Calculate exactly how many drivers you need to move your fleet. Input travel time, shuttle wait, and car count to get instant staffing answers.',
+  applicationName: 'DriverCalc',
+  title: 'DriverCalc — Port Operations',
+  description: 'Plan fleet resources, employee staffing, and vehicle movements for port operations.',
   icons: {
     icon: '/favicon.svg',
     shortcut: '/favicon.svg',
     apple: '/icon-192.png',
   },
   openGraph: {
-    title: 'Driver Calculator — Logistics Fleet Planning',
-    description: 'Calculate how many drivers you need to move your fleet efficiently.',
+    title: 'DriverCalc — Port Operations',
+    description: 'Fleet, staffing, and vehicle movement planning for port operations.',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
   },
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    title: 'Driver Calculator',
+    title: 'DriverCalc',
   },
 };
 
