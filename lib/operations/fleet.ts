@@ -13,7 +13,7 @@ export interface FleetAsset {
   notes: string;
 }
 
-export interface StaffMember {
+export interface StaffRole { id: string; name: string; active: boolean; }\n\nexport interface StaffMember {
   id: string;
   name: string;
   role: string;
