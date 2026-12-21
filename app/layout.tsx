@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
+import { AppNavigation } from '@/components/app-navigation';
 import { Toaster } from 'sonner';
 import { ChunkLoadErrorHandler } from '@/components/chunk-load-error-handler';
 import './globals.css';
@@ -59,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
+          <AppNavigation>{children}</AppNavigation>
           <Toaster richColors position="top-right" />
           <ChunkLoadErrorHandler />
         </ThemeProvider>
