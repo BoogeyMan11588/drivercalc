@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { PanelLeft, PanelLeftClose } from 'lucide-react'
+import { PanelLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 export function AppShell({
@@ -74,7 +74,7 @@ export function AppShell({
               aria-controls="app-sidebar"
               onClick={onToggleSidebar}
             >
-              {sidebarCollapsed ? <PanelLeft className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+              <PanelLeft className={cn('h-5 w-5', !sidebarCollapsed && 'rotate-180')} />
             </Button>
           )}
           {header}
