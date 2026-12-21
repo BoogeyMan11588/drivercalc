@@ -239,6 +239,9 @@ export default function OperationsDashboard() {
   }
 
   function togglePositionStaff(positionId: string, staffId: string) {
+    const targetPosition = draftPositions.find((position) => position.id === positionId);
+    if (!targetPosition) return;
+    if (!targetPosition.assignedStaffIds.includes(staffId) && targetPosition.assignedStaffIds.length >= targetPosition.requiredCount) return;
     setDraftPositions((current) => current.map((position) => position.id !== positionId ? position : {
       ...position,
       assignedStaffIds: position.assignedStaffIds.includes(staffId)
