@@ -30,6 +30,8 @@ type MovementJob = {
   vehicleCount: number;
   priority: Priority;
   targetDeadline: string;
+  plannedStart?: string;
+  plannedEnd?: string;
   status: JobStatus;
   createdAt: string;
   assignedStaffIds?: string[];
@@ -51,6 +53,35 @@ const ASSET_KEY = 'drivercalc-fleet-assets';
 const ROLES_KEY = STAFF_ROLES_STORAGE_KEY;
 const RESOURCE_ASSIGNMENT_KEY = 'drivercalc-resource-assignments';
 const DAILY_SCHEDULE_KEY = 'drivercalc-daily-labor-schedules';
+const OVERTIME_KEY = 'drivercalc-overtime-records';
+type OvertimeRecord = { date: string; staffId: string; duration: 2 | 4; status: 'volunteered' | 'assigned' | 'completed' | 'declined' };
+
+function windowsOverlap(a: MovementJob, b: MovementJob) {
+  if (!a.plannedStart || !a.plannedEnd || !b.plannedStart || !b.plannedEnd) return true;
+  const aStart = Date.parse(a.plannedStart);
+  const aEnd = Date.parse(a.plannedEnd);
+  const bStart = Date.parse(b.plannedStart);
+  const bEnd = Date.parse(b.plannedEnd);
+  if (![aStart, aEnd, bStart, bEnd].every(Number.isFinite)) return true;
+  return aStart < bEnd && bStart < aEnd;
+}
+
+function movementOverlapsOvertime(job: MovementJob, record: OvertimeRecord) {
+  if (!job.plannedStart || !job.plannedEnd || record.status === 'declined' || record.status === 'volunteered') return false;
+  const start = Date.parse(job.plannedStart);
+  const end = Date.parse(job.plannedEnd);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  const otStart = Date.parse(record.date + 'T14:45:00');
+  const otEnd = Date.parse(record.date + (record.duration === 2 ? 'T16:45:00' : 'T18:45:00'));
+  return start < otEnd && otStart < end;
+}
+
+function formatWindow(job: MovementJob) {
+  if (!job.plannedStart || !job.plannedEnd) return 'Time not set';
+  const start = new Date(job.plannedStart);
+  const end = new Date(job.plannedEnd);
+  return Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) ? 'Invalid time window' : start.toLocaleString() + ' – ' + end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
 
 const statusLabels: Record<JobStatus, string> = {
   planned: 'Planned',
@@ -83,6 +114,8 @@ const emptyForm = {
   vehicleCount: '1',
   priority: 'normal' as Priority,
   targetDeadline: '',
+  plannedStart: '',
+  plannedEnd: '',
 };
 
 function makeId() {
@@ -101,7 +134,9 @@ export default function OperationsDashboard() {
   const [assets, setAssets] = useState<FleetAsset[]>([]);
   const [roles, setRoles] = useState<StaffRole[]>(DEFAULT_STAFF_ROLES);
   const [resourceAssignments, setResourceAssignments] = useState<ResourceAssignment[]>([]);
+  const [overtimeRecords, setOvertimeRecords] = useState<OvertimeRecord[]>([]);
   const [scheduledStaffIds, setScheduledStaffIds] = useState<string[] | null>(null);
+  const [scheduleStaffByDate, setScheduleStaffByDate] = useState<Record<string, string[]>>({});
   const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -121,6 +156,7 @@ export default function OperationsDashboard() {
       const rawRoles = localStorage.getItem(ROLES_KEY);
       const rawResourceAssignments = localStorage.getItem(RESOURCE_ASSIGNMENT_KEY);
       const rawDailySchedules = localStorage.getItem(DAILY_SCHEDULE_KEY);
+      const rawOvertime = localStorage.getItem(OVERTIME_KEY);
       if (rawJobs) {
         const parsed = JSON.parse(rawJobs) as MovementJob[];
         // Browser storage is only available after mount; restore persisted jobs once.
@@ -143,12 +179,19 @@ export default function OperationsDashboard() {
         const parsed = JSON.parse(rawResourceAssignments) as ResourceAssignment[];
         if (Array.isArray(parsed)) setResourceAssignments(parsed);
       }
+      if (rawOvertime) {
+        const parsed = JSON.parse(rawOvertime) as OvertimeRecord[];
+        if (Array.isArray(parsed)) setOvertimeRecords(parsed);
+      }
       if (rawDailySchedules) {
         const parsed = JSON.parse(rawDailySchedules) as { date: string; entries: { staffId: string }[] }[];
+        const schedules = Array.isArray(parsed) ? parsed : [];
+        const scheduleMap = Object.fromEntries(schedules.map(item => [item.date, item.entries.map(entry => entry.staffId)]));
+        setScheduleStaffByDate(scheduleMap);
         const currentDate = new Date();
         const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-');
-        const todaySchedule = Array.isArray(parsed) ? parsed.find(item => item.date === today) : undefined;
-        if (todaySchedule) setScheduledStaffIds(todaySchedule.entries.map(entry => entry.staffId));
+        const todaySchedule = scheduleMap[today];
+        if (todaySchedule) setScheduledStaffIds(todaySchedule);
       }
     } catch {
       // Keep the dashboard usable if one browser-local record is malformed.
@@ -188,6 +231,14 @@ export default function OperationsDashboard() {
       setError('Enter a valid target deadline.');
       return;
     }
+    if (Boolean(form.plannedStart) !== Boolean(form.plannedEnd)) {
+      setError('Enter both a planned start and planned finish, or leave both blank.');
+      return;
+    }
+    if (form.plannedStart && form.plannedEnd && Date.parse(form.plannedEnd) <= Date.parse(form.plannedStart)) {
+      setError('Planned finish must be later than planned start.');
+      return;
+    }
 
     setJobs((current) => [{
       id: makeId(),
@@ -198,6 +249,8 @@ export default function OperationsDashboard() {
       vehicleCount: count,
       priority: form.priority,
       targetDeadline: form.targetDeadline,
+      plannedStart: form.plannedStart,
+      plannedEnd: form.plannedEnd,
       status: 'planned',
       createdAt: new Date().toISOString(),
       assignedStaffIds: [],
@@ -279,16 +332,20 @@ export default function OperationsDashboard() {
   }
 
   function availableForJob(job: MovementJob) {
-    const otherActiveJobs = jobs.filter((item) => item.id !== job.id && isResourceReserved(item));
+    const otherActiveJobs = jobs.filter((item) => item.id !== job.id && isResourceReserved(item) && windowsOverlap(job, item));
     const reservedStaffIds = new Set(otherActiveJobs.flatMap((item) => item.assignedStaffIds ?? []));
     const reservedAssetIds = new Set(otherActiveJobs.flatMap((item) => item.assignedAssetIds ?? []));
+    const overtimeStaffIds = new Set(overtimeRecords.filter(record => movementOverlapsOvertime(job, record)).map(record => record.staffId));
+    const scheduleDate = job.plannedStart ? job.plannedStart.slice(0, 10) : new Date().toLocaleDateString('en-CA');
+    const dayScheduledStaffIds = Object.prototype.hasOwnProperty.call(scheduleStaffByDate, scheduleDate) ? scheduleStaffByDate[scheduleDate] : (job.plannedStart ? null : scheduledStaffIds);
     return {
       // Assignment status is derived from movement reservations, not the
       // roster's legacy global "assigned" flag. Off-duty staff remain unavailable.
       staff: staff.filter((person) =>
         person.status !== 'off_duty'
-        && (scheduledStaffIds === null || scheduledStaffIds.includes(person.id))
-        && (!reservedStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))),
+        && (dayScheduledStaffIds === null || dayScheduledStaffIds.includes(person.id))
+        && (!reservedStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))
+        && (!overtimeStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))),
       assets: assets.filter((asset) =>
         asset.status !== 'maintenance'
         && asset.status !== 'out_of_service'
@@ -352,6 +409,12 @@ export default function OperationsDashboard() {
             <Field label="Drop-off location">
               <input required value={form.dropoffLocation} onChange={(e) => updateForm('dropoffLocation', e.target.value)} placeholder="e.g. Storage lot B" className={fieldClass} />
             </Field>
+            <Field label="Planned start (optional)">
+              <input type="datetime-local" value={form.plannedStart} onChange={(e) => updateForm('plannedStart', e.target.value)} className={fieldClass} />
+            </Field>
+            <Field label="Planned finish (optional)">
+              <input type="datetime-local" min={form.plannedStart || undefined} value={form.plannedEnd} onChange={(e) => updateForm('plannedEnd', e.target.value)} className={fieldClass} />
+            </Field>
             <Field label="Target completion">
               <input type="datetime-local" value={form.targetDeadline} onChange={(e) => updateForm('targetDeadline', e.target.value)} className={fieldClass} />
             </Field>
@@ -407,6 +470,7 @@ export default function OperationsDashboard() {
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">{job.pickupLocation} <ArrowRight className="mx-1 inline h-3 w-3" /> {job.dropoffLocation}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{job.vehicleCount.toLocaleString()} vehicles{job.targetDeadline ? ` · Due ${new Date(job.targetDeadline).toLocaleString()}` : ''}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Planned: {formatWindow(job)}</p>
                     </div>
                     <div>
                       <label htmlFor={`status-${job.id}`} className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Job status</label>
@@ -420,6 +484,22 @@ export default function OperationsDashboard() {
                     <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
                   </div>
 
+                  {(() => {
+                    const staffIds = job.assignedStaffIds ?? [];
+                    const overlappingJobs = jobs.filter(other => other.id !== job.id && isResourceReserved(other) && isResourceReserved(job) && windowsOverlap(job, other) && (other.assignedStaffIds ?? []).some(id => staffIds.includes(id)));
+                    const assetIds = job.assignedAssetIds ?? [];
+                    const overlappingFleetJobs = jobs.filter(other => other.id !== job.id && isResourceReserved(other) && isResourceReserved(job) && windowsOverlap(job, other) && (other.assignedAssetIds ?? []).some(id => assetIds.includes(id)));
+                    const overtimeConflicts = overtimeRecords.filter(record => staffIds.includes(record.staffId) && movementOverlapsOvertime(job, record));
+                    const unfilled = (job.staffingPositions ?? []).reduce((sum, position) => sum + Math.max(0, position.requiredCount - position.assignedStaffIds.length), 0);
+                    const alerts = overlappingJobs.length + overlappingFleetJobs.length + overtimeConflicts.length + unfilled;
+                    return alerts > 0 ? <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-200">
+                      <p className="font-semibold">Scheduling review · {alerts} item{alerts === 1 ? '' : 's'}</p>
+                      {overlappingJobs.map(other => <p key={'staff-' + other.id}>Staff overlap with {other.reference} ({formatWindow(other)}).</p>)}
+                      {overlappingFleetJobs.map(other => <p key={'fleet-' + other.id}>Fleet overlap with {other.reference} ({formatWindow(other)}).</p>)}
+                      {overtimeConflicts.map(record => <p key={record.staffId + record.date}>OT overlap: {staff.find(person => person.id === record.staffId)?.name ?? 'Assigned employee'} has {record.duration}-hour OT on {record.date}.</p>)}
+                      {unfilled > 0 && <p>{unfilled} required staffing position(s) remain unfilled.</p>}
+                    </div> : null;
+                  })()}
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {assignedStaff.length} staff assigned</span>
                     <span className="inline-flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" /> {assignedAssets.length} fleet assets assigned</span>
@@ -432,6 +512,11 @@ export default function OperationsDashboard() {
                       <div className="mb-3">
                         <h4 className="font-semibold">Assign resources to {job.reference}</h4>
                         <p className="text-xs text-muted-foreground">Choose available roster members and fleet assets. Resources assigned to another planned or active movement are unavailable here.</p>
+                      </div>
+                      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                        <Field label="Planned start"><input type="datetime-local" value={job.plannedStart ?? ''} onChange={event => setJobs(current => current.map(item => item.id === job.id ? { ...item, plannedStart: event.target.value } : item))} className={fieldClass} /></Field>
+                        <Field label="Planned finish"><input type="datetime-local" min={job.plannedStart || undefined} value={job.plannedEnd ?? ''} onChange={event => setJobs(current => current.map(item => item.id === job.id ? { ...item, plannedEnd: event.target.value } : item))} className={fieldClass} /></Field>
+                        {Boolean(job.plannedStart) !== Boolean(job.plannedEnd) && <p className="text-xs text-amber-700 dark:text-amber-300 sm:col-span-2">Set both times to enable reliable conflict checks.</p>}
                       </div>
                       <div className="grid gap-5 md:grid-cols-2">
                         <ResourceChoices
