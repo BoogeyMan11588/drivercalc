@@ -369,6 +369,7 @@ export default function OperationsDashboard() {
           <ThemeToggle />
           <Link href="/settings" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Settings</Link>
           <ClearBrowserDataButton />
+          <Link href="/invoices" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Invoicing</Link>
           <Link href="/schedule" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Daily schedule <ClipboardList className="h-4 w-4" /></Link>
           <Link href="/overtime" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Overtime planning <Clock3 className="h-4 w-4" /></Link>
           <Link href="/fleet" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Fleet & staffing <Users className="h-4 w-4" /></Link>
