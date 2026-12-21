@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import InvoicePricingSettings from '@/components/invoice-pricing-settings';
 
 type OrganizationProfile = {
   name: string; logoDataUrl: string; address: string; phone: string; email: string;
@@ -26,7 +27,8 @@ export default function OrganizationSettings() {
   }
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    localStorage.setItem(KEY, JSON.stringify(profile));
+    const existing = JSON.parse(localStorage.getItem(KEY) || '{}');
+    localStorage.setItem(KEY, JSON.stringify({ ...existing, ...profile }));
     toast.success('Organization and invoice defaults saved.');
   }
   function uploadLogo(file?: File) {
@@ -54,6 +56,7 @@ export default function OrganizationSettings() {
       <label className="space-y-1 text-xs text-muted-foreground sm:col-span-2">Default invoice footer / payment instructions<textarea rows={3} value={profile.footer} onChange={e => update('footer', e.target.value)} className="w-full rounded-md border border-input bg-background p-3 text-sm"/></label>
       <div className="sm:col-span-2"><button disabled={!loaded} className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">Save organization settings</button></div>
     </form>
+    <InvoicePricingSettings />
     <p className="text-xs text-muted-foreground">Stored in this browser for now. Logo files are embedded as data; keep the image under 1 MB. Shared, multi-user storage will be added with the database migration.</p>
   </section>;
 }
