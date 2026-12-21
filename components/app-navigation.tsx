@@ -66,22 +66,18 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
     <div className="flex h-full min-h-0 flex-col">
       <Link href="/" className={`flex h-14 shrink-0 items-center gap-3 border-b border-border px-2 ${collapsed ? 'lg:justify-center' : ''}`}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">DC</span>
-        {!collapsed && (
-          <span className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
+        <span className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
             <span className="block font-display text-base font-bold leading-tight">DriverCalc</span>
             <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Port operations</span>
-          </span>
-        )}
+        </span>
       </Link>
 
       <nav aria-label="Primary navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto py-5">
         {groups.map(group => (
           <section key={group.label} className="space-y-1">
-            {!collapsed && (
-              <h2 className={`px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground ${collapsed ? 'lg:hidden' : ''}`}>
-                {group.label}
-              </h2>
-            )}
+            <h2 className={`px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground ${collapsed ? 'lg:hidden' : ''}`}>
+              {group.label}
+            </h2>
             {group.items.map(item => {
               const active = item.href === '/' ? pathname === '/' : pathname === item.href || pathname.startsWith(item.href + '/')
               const Icon = item.icon
@@ -92,7 +88,7 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
                   title={collapsed ? item.label : undefined}
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors ${collapsed ? 'justify-center px-0' : 'px-3'} ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  className={`group flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors ${collapsed ? 'px-3 lg:justify-center lg:px-0' : 'px-3'} ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                 >
                   <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
                   <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>{item.label}</span>
