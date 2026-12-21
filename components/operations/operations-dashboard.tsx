@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import ClearBrowserDataButton from '@/components/clear-browser-data';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
   Activity,
   ArrowRight,

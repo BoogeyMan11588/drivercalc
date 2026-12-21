@@ -4,13 +4,14 @@ import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const APP_STORAGE_PREFIX = 'drivercalc-';
+const PREFERENCES_KEY = 'drivercalc-user-preferences';
 
 export default function ClearBrowserDataButton() {
   function clearBrowserData() {
     const confirmed = window.confirm(
-      'Are you sure you want to clear all DriverCalc data from this browser?\n\n' +
+      'Are you sure you want to clear all DriverCalc operational data from this browser?\n\n' +
       'This permanently deletes locally saved movement jobs, staff, fleet assets, and weather location settings. ' +
-      'This action cannot be undone. It does not affect other browsers or devices.'
+      'Your appearance and dashboard preferences will be preserved. This action cannot be undone.'
     );
 
     if (!confirmed) return;
@@ -18,13 +19,13 @@ export default function ClearBrowserDataButton() {
     let removed = 0;
     for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
       const key = window.localStorage.key(index);
-      if (key?.startsWith(APP_STORAGE_PREFIX)) {
+      if (key?.startsWith(APP_STORAGE_PREFIX) && key !== PREFERENCES_KEY) {
         window.localStorage.removeItem(key);
         removed += 1;
       }
     }
 
-    toast.success(`Cleared ${removed} DriverCalc browser data item${removed === 1 ? '' : 's'}.`);
+    toast.success(`Cleared ${removed} DriverCalc operational data item${removed === 1 ? '' : 's'}.`);
     window.setTimeout(() => window.location.reload(), 900);
   }
 
