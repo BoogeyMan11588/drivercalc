@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import MovementCloseout from '@/components/operations/movement-closeout';
 import { DEFAULT_STAFF_ROLES, defaultCrewForAssets, staffHasRole, STAFF_ROLES_STORAGE_KEY, type FleetAsset, type StaffMember, type StaffRole } from '@/lib/operations/fleet';
 
 type Priority = 'low' | 'normal' | 'high' | 'urgent';
@@ -142,6 +143,7 @@ export default function OperationsDashboard() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
+  const [closeoutJobId, setCloseoutJobId] = useState<string | null>(null);
   const [draftStaffIds, setDraftStaffIds] = useState<string[]>([]);
   const [draftAssetIds, setDraftAssetIds] = useState<string[]>([]);
   const [draftPositions, setDraftPositions] = useState<StaffingPosition[]>([]);
@@ -264,7 +266,7 @@ export default function OperationsDashboard() {
 
   function updateStatus(id: string, status: JobStatus) {
     setJobs((current) => current.map((job) => job.id === id
-      ? { ...job, status, ...(status === 'completed' || status === 'on_hold' ? { assignedStaffIds: [], assignedAssetIds: [] } : {}) }
+      ? { ...job, status, ...(status === 'on_hold' ? { assignedStaffIds: [], assignedAssetIds: [] } : {}) }
       : job));
     if (status === 'completed' || status === 'on_hold') setEditingJobId((current) => current === id ? null : current);
   }
@@ -474,13 +476,14 @@ export default function OperationsDashboard() {
                     </div>
                     <div>
                       <label htmlFor={`status-${job.id}`} className="mb-1 block text-[11px] uppercase tracking-wide text-muted-foreground">Job status</label>
-                      <select id={`status-${job.id}`} value={job.status} onChange={(e) => updateStatus(job.id, e.target.value as JobStatus)} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${statusStyles[job.status]}`}>
+                      <select id={`status-${job.id}`} value={job.status} onChange={(e) => { const next = e.target.value as JobStatus; if (next === 'completed' && job.status !== 'completed') setCloseoutJobId(job.id); else updateStatus(job.id, next); }} className={`h-9 w-full rounded-md border bg-background px-2 text-sm ${statusStyles[job.status]}`}>
                         {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </div>
                     <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
                       <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
                     </button>
+                    {job.status === 'completed' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
                     <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
                   </div>
 
@@ -568,6 +571,19 @@ export default function OperationsDashboard() {
         )}
       </section>
 
+      {closeoutJobId && (() => {
+        const job = jobs.find(item => item.id === closeoutJobId);
+        return job ? <MovementCloseout
+          movementId={job.id}
+          movementReference={job.reference}
+          staff={staff}
+          roles={roles}
+          assignedStaffIds={job.assignedStaffIds ?? []}
+          staffingPositions={job.staffingPositions ?? []}
+          onClose={() => setCloseoutJobId(null)}
+          onComplete={() => { updateStatus(job.id, 'completed'); setCloseoutJobId(null); }}
+        /> : null;
+      })()}
       <p className="text-xs text-muted-foreground">
         Movement assignments are saved with each job in this browser. Completing or putting a job on hold releases its resources for other movements. Shared users and cross-device synchronization require a later persistence phase.
       </p>
