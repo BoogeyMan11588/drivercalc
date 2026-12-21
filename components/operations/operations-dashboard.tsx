@@ -15,7 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { FleetAsset, StaffMember } from '@/lib/operations/fleet';
+import { DEFAULT_STAFF_ROLES, defaultCrewForAssets, staffHasRole, STAFF_ROLES_STORAGE_KEY, type FleetAsset, type StaffMember, type StaffRole } from '@/lib/operations/fleet';
 
 type Priority = 'low' | 'normal' | 'high' | 'urgent';
 type JobStatus = 'planned' | 'ready' | 'in_progress' | 'completed' | 'on_hold';
@@ -33,11 +33,22 @@ type MovementJob = {
   createdAt: string;
   assignedStaffIds?: string[];
   assignedAssetIds?: string[];
+  staffingPositions?: StaffingPosition[];
 };
+
+type StaffingPosition = {
+  id: string;
+  roleId: string;
+  requiredCount: number;
+  assignedStaffIds: string[];
+};
+type ResourceAssignment = { assetId: string; staffId: string };
 
 const STORAGE_KEY = 'drivercalc-port-movement-jobs';
 const STAFF_KEY = 'drivercalc-staff-roster';
 const ASSET_KEY = 'drivercalc-fleet-assets';
+const ROLES_KEY = STAFF_ROLES_STORAGE_KEY;
+const RESOURCE_ASSIGNMENT_KEY = 'drivercalc-resource-assignments';
 
 const statusLabels: Record<JobStatus, string> = {
   planned: 'Planned',
@@ -86,6 +97,8 @@ export default function OperationsDashboard() {
   const [jobs, setJobs] = useState<MovementJob[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [assets, setAssets] = useState<FleetAsset[]>([]);
+  const [roles, setRoles] = useState<StaffRole[]>(DEFAULT_STAFF_ROLES);
+  const [resourceAssignments, setResourceAssignments] = useState<ResourceAssignment[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -93,12 +106,17 @@ export default function OperationsDashboard() {
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [draftStaffIds, setDraftStaffIds] = useState<string[]>([]);
   const [draftAssetIds, setDraftAssetIds] = useState<string[]>([]);
+  const [draftPositions, setDraftPositions] = useState<StaffingPosition[]>([]);
+  const [positionRoleId, setPositionRoleId] = useState('driver');
+  const [positionRequiredCount, setPositionRequiredCount] = useState('1');
 
   useEffect(() => {
     try {
       const rawJobs = localStorage.getItem(STORAGE_KEY);
       const rawStaff = localStorage.getItem(STAFF_KEY);
       const rawAssets = localStorage.getItem(ASSET_KEY);
+      const rawRoles = localStorage.getItem(ROLES_KEY);
+      const rawResourceAssignments = localStorage.getItem(RESOURCE_ASSIGNMENT_KEY);
       if (rawJobs) {
         const parsed = JSON.parse(rawJobs) as MovementJob[];
         // Browser storage is only available after mount; restore persisted jobs once.
@@ -112,6 +130,14 @@ export default function OperationsDashboard() {
       if (rawAssets) {
         const parsed = JSON.parse(rawAssets) as FleetAsset[];
         if (Array.isArray(parsed)) setAssets(parsed);
+      }
+      if (rawRoles) {
+        const parsed = JSON.parse(rawRoles) as StaffRole[];
+        if (Array.isArray(parsed)) setRoles(parsed);
+      }
+      if (rawResourceAssignments) {
+        const parsed = JSON.parse(rawResourceAssignments) as ResourceAssignment[];
+        if (Array.isArray(parsed)) setResourceAssignments(parsed);
       }
     } catch {
       // Keep the dashboard usable if one browser-local record is malformed.
@@ -165,6 +191,7 @@ export default function OperationsDashboard() {
       createdAt: new Date().toISOString(),
       assignedStaffIds: [],
       assignedAssetIds: [],
+      staffingPositions: [],
     }, ...current]);
     setForm(emptyForm);
     setError('');
@@ -184,14 +211,54 @@ export default function OperationsDashboard() {
   }
 
   function openAssignments(job: MovementJob) {
-    setDraftStaffIds(job.assignedStaffIds ?? []);
-    setDraftAssetIds(job.assignedAssetIds ?? []);
+    const assetIds = job.assignedAssetIds ?? [];
+    const defaultCrew = defaultCrewForAssets(assetIds, resourceAssignments);
+    setDraftStaffIds([...new Set([...(job.assignedStaffIds ?? []), ...defaultCrew])]);
+    setDraftAssetIds(assetIds);
+    setDraftPositions(job.staffingPositions ?? []);
     setEditingJobId(job.id);
   }
 
+  function toggleAssetSelection(assetId: string) {
+    const nextAssetIds = draftAssetIds.includes(assetId)
+      ? draftAssetIds.filter((id) => id !== assetId)
+      : [...draftAssetIds, assetId];
+    const previousCrew = defaultCrewForAssets(draftAssetIds, resourceAssignments);
+    const nextCrew = defaultCrewForAssets(nextAssetIds, resourceAssignments);
+    const positionCrew = draftPositions.flatMap((position) => position.assignedStaffIds);
+    const manuallySelected = draftStaffIds.filter((id) => !previousCrew.includes(id) || positionCrew.includes(id));
+    setDraftAssetIds(nextAssetIds);
+    setDraftStaffIds([...new Set([...manuallySelected, ...nextCrew])]);
+  }
+
+  function addStaffingPosition() {
+    const count = Number(positionRequiredCount);
+    if (!positionRoleId || !Number.isInteger(count) || count < 1 || count > 100) return;
+    if (draftPositions.some((position) => position.roleId === positionRoleId)) return;
+    setDraftPositions((current) => [...current, { id: makeId(), roleId: positionRoleId, requiredCount: count, assignedStaffIds: [] }]);
+  }
+
+  function togglePositionStaff(positionId: string, staffId: string) {
+    const targetPosition = draftPositions.find((position) => position.id === positionId);
+    if (!targetPosition) return;
+    if (!targetPosition.assignedStaffIds.includes(staffId) && targetPosition.assignedStaffIds.length >= targetPosition.requiredCount) return;
+    setDraftPositions((current) => current.map((position) => position.id !== positionId ? position : {
+      ...position,
+      assignedStaffIds: position.assignedStaffIds.includes(staffId)
+        ? position.assignedStaffIds.filter((id) => id !== staffId)
+        : [...position.assignedStaffIds, staffId],
+    }));
+    const currentlyAssignedElsewhere = draftPositions.some((position) => position.id !== positionId && position.assignedStaffIds.includes(staffId));
+    const isDefaultCrew = defaultCrewForAssets(draftAssetIds, resourceAssignments).includes(staffId);
+    setDraftStaffIds((current) => current.includes(staffId)
+      ? (currentlyAssignedElsewhere || isDefaultCrew ? current : current.filter((id) => id !== staffId))
+      : [...current, staffId]);
+  }
+
   function saveAssignments(jobId: string) {
+    const positionStaffIds = draftPositions.flatMap((position) => position.assignedStaffIds);
     setJobs((current) => current.map((job) => job.id === jobId
-      ? { ...job, assignedStaffIds: draftStaffIds, assignedAssetIds: draftAssetIds }
+      ? { ...job, assignedStaffIds: [...new Set([...draftStaffIds, ...positionStaffIds])], assignedAssetIds: draftAssetIds, staffingPositions: draftPositions }
       : job));
     setEditingJobId(null);
   }
@@ -354,7 +421,7 @@ export default function OperationsDashboard() {
                         <ResourceChoices
                           title="Staff"
                           emptyMessage="No available staff. Add employees in Fleet & Staffing or release them from another assignment."
-                          items={options.staff.map((person) => ({ id: person.id, label: person.name, detail: `${person.shift} shift` }))}
+                          items={options.staff.map((person) => ({ id: person.id, label: person.name, detail: 'Regular shift · 06:00–14:45' }))}
                           selected={draftStaffIds}
                           onToggle={(id) => toggleId(id, draftStaffIds, setDraftStaffIds)}
                         />
@@ -363,9 +430,29 @@ export default function OperationsDashboard() {
                           emptyMessage="No available fleet assets. Add assets in Fleet & Staffing or release them from another movement."
                           items={options.assets.map((asset) => ({ id: asset.id, label: asset.name, detail: `${asset.category} · ${asset.capacity} ${asset.capacityUnit}` }))}
                           selected={draftAssetIds}
-                          onToggle={(id) => toggleId(id, draftAssetIds, setDraftAssetIds)}
+                          onToggle={toggleAssetSelection}
                         />
                       </div>
+                      <section className="mt-5 space-y-3 rounded-md border border-border p-3">
+                        <div>
+                          <h5 className="text-sm font-semibold">Required staffing positions</h5>
+                          <p className="text-xs text-muted-foreground">Add the qualifications and headcount this movement needs. Employees can only fill positions matching their qualifications.</p>
+                        </div>
+                        <div className="flex flex-wrap items-end gap-2">
+                          <label className="min-w-44 flex-1 space-y-1"><span className="text-xs text-muted-foreground">Position / qualification</span><select value={positionRoleId} onChange={(event) => setPositionRoleId(event.target.value)} className={fieldClass}>{roles.filter((role) => role.active && !draftPositions.some((position) => position.roleId === role.id)).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
+                          <label className="w-24 space-y-1"><span className="text-xs text-muted-foreground">People needed</span><input type="number" min="1" max="100" value={positionRequiredCount} onChange={(event) => setPositionRequiredCount(event.target.value)} className={fieldClass} /></label>
+                          <button type="button" onClick={addStaffingPosition} disabled={!roles.some((role) => role.active && role.id === positionRoleId && !draftPositions.some((position) => position.roleId === role.id))} className="h-10 rounded-md border border-input px-3 text-sm font-medium disabled:opacity-50">Add position</button>
+                        </div>
+                        {draftPositions.length === 0 ? <p className="text-xs text-muted-foreground">No required positions configured for this movement.</p> : draftPositions.map((position) => {
+                          const role = roles.find((item) => item.id === position.roleId);
+                          const qualified = options.staff.filter((person) => staffHasRole(person, position.roleId, roles) && (!draftPositions.some((other) => other.id !== position.id && other.assignedStaffIds.includes(person.id)) || position.assignedStaffIds.includes(person.id)));
+                          const unfilled = Math.max(0, position.requiredCount - position.assignedStaffIds.length);
+                          return <div key={position.id} className="space-y-2 rounded-md bg-muted/30 p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold">{role?.name ?? 'Inactive qualification'} · {position.assignedStaffIds.length}/{position.requiredCount} assigned</p><p className={`text-xs ${unfilled ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}>{unfilled ? `${unfilled} position${unfilled === 1 ? '' : 's'} unfilled` : 'Position covered'}</p></div><button type="button" onClick={() => setDraftPositions((current) => current.filter((item) => item.id !== position.id))} className="text-xs text-muted-foreground hover:text-destructive">Remove</button></div>
+                            <ResourceChoices title={`Qualified ${role?.name ?? 'staff'}`} emptyMessage="No available employees have this qualification." items={qualified.map((person) => ({ id: person.id, label: person.name, detail: 'Regular shift · 06:00–14:45' }))} selected={position.assignedStaffIds} onToggle={(id) => togglePositionStaff(position.id, id)} />
+                          </div>;
+                        })}
+                      </section>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <button onClick={() => saveAssignments(job.id)} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground"><Check className="h-4 w-4" /> Save assignments</button>
                         <button onClick={() => setEditingJobId(null)} className="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted">Cancel</button>
