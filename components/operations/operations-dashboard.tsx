@@ -205,12 +205,15 @@ export default function OperationsDashboard() {
     const reservedStaffIds = new Set(otherActiveJobs.flatMap((item) => item.assignedStaffIds ?? []));
     const reservedAssetIds = new Set(otherActiveJobs.flatMap((item) => item.assignedAssetIds ?? []));
     return {
+      // Assignment status is derived from movement reservations, not the
+      // roster's legacy global "assigned" flag. Off-duty staff remain unavailable.
       staff: staff.filter((person) =>
-        (person.status === 'available' || (job.assignedStaffIds ?? []).includes(person.id))
-        && !reservedStaffIds.has(person.id)),
+        person.status !== 'off_duty'
+        && (!reservedStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))),
       assets: assets.filter((asset) =>
-        (asset.status === 'available' || (job.assignedAssetIds ?? []).includes(asset.id))
-        && !reservedAssetIds.has(asset.id)),
+        asset.status !== 'maintenance'
+        && asset.status !== 'out_of_service'
+        && (!reservedAssetIds.has(asset.id) || (job.assignedAssetIds ?? []).includes(asset.id))),
     };
   }
 
