@@ -80,7 +80,7 @@ export default function FleetStaffing() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Resource planning</p>
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">Fleet & staffing</h1>
           <p className="mt-2 text-sm text-muted-foreground">Maintain fleet assets, configurable capacity, and the employee roster.</p>
-          <Link href="/assignments" className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Manage staff assignments <Users className="h-4 w-4" /></Link>
+          <div className="mt-3 flex flex-wrap gap-2"><Link href="/assignments" className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Manage staff assignments <Users className="h-4 w-4" /></Link><Link href="/roles" className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Role manager</Link></div>
         </div>
         <div className="flex gap-2 rounded-lg border border-border p-1">
           <button onClick={() => setTab('fleet')} className={tab === 'fleet' ? 'rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground' : 'rounded-md px-4 py-2 text-sm'}>Fleet</button>
