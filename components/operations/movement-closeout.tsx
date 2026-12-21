@@ -55,6 +55,7 @@ function makeId() {
 export default function MovementCloseout({ movementId, movementReference, staff, roles, assignedStaffIds, staffingPositions, onClose, onComplete }: Props) {
   const assigned = useMemo(() => [...new Set(assignedStaffIds)].map(id => staff.find(person => person.id === id)).filter((person): person is StaffMember => Boolean(person)), [assignedStaffIds, staff]);
   const [rows, setRows] = useState<ActualLaborEntry[]>([]);
+  const [history, setHistory] = useState<AuditEntry[]>([]);
   const [reason, setReason] = useState('');
   const [changedBy, setChangedBy] = useState('Supervisor');
   const [loaded, setLoaded] = useState(false);
@@ -64,6 +65,8 @@ export default function MovementCloseout({ movementId, movementReference, staff,
     try {
       const stored = JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]') as ActualLaborEntry[];
       const existing = stored.filter(item => item.movementId === movementId);
+      const savedAudit = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]') as AuditEntry[];
+      setHistory(savedAudit.filter(item => item.movementId === movementId).sort((a, b) => b.changedAt.localeCompare(a.changedAt)));
       const next = assigned.map(person => {
         const previous = existing.find(item => item.employeeId === person.id);
         const position = staffingPositions.find(item => item.assignedStaffIds.includes(person.id));
@@ -135,6 +138,13 @@ export default function MovementCloseout({ movementId, movementReference, staff,
             </tr>)}</tbody>
           </table>
         </div>
+        {history.length > 0 && <section className="space-y-2 rounded-lg border border-border p-3">
+          <h3 className="text-sm font-semibold">Labor adjustment history</h3>
+          <div className="max-h-48 space-y-2 overflow-y-auto">{history.map(item => <div key={item.id} className="border-b border-border pb-2 text-xs last:border-0">
+            <p className="font-medium">{item.employeeName} · {item.field}: {String(item.previousValue)} → {String(item.newValue)}</p>
+            <p className="text-muted-foreground">{new Date(item.changedAt).toLocaleString()} · {item.changedBy} · {item.reason}</p>
+          </div>)}</div>
+        </section>}
         {isEditing && <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-xs text-muted-foreground">Changed by<input value={changedBy} onChange={e => setChangedBy(e.target.value)} className={inputClass}/></label><label className="space-y-1 text-xs text-muted-foreground">Reason for adjustment (required when editing)<input value={reason} onChange={e => setReason(e.target.value)} placeholder="Explain the correction" className={inputClass}/></label></div>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={onClose} className="h-9 rounded-md border border-input px-3 text-sm">Cancel</button><button type="submit" disabled={!loaded || (isEditing && !reason.trim())} className="h-9 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">{isEditing ? 'Save audited changes' : 'Save actuals & close movement'}</button></div>
