@@ -26,7 +26,7 @@ export default function InvoicesPage(){
   const overridden=selected.filter(id=>overrides[id]!==undefined&&overrides[id]!==''&&(!overrideReasons[id]||!overrideReasons[id].trim()));
   if(overridden.length){setError('Enter a reason for each manual rate override.');return;}
   const groups=kind==='individual'?selected.map(id=>[id]):[selected];let count=Number(localStorage.getItem(CK)||'0');
-  const created:Invoice[]=groups.map(ids=>{count++;const group=jobs.filter(j=>ids.includes(j.id));const lines:Line[]=group.flatMap(j=>{
+  const created:Invoice[]=groups.map(ids=>{count++;const group=jobs.filter(j=>ids.includes(j.id));const lines: Line[] = group.flatMap<Line>(j => {
    if((methods[j.id]||'labor')==='vehicle'){
     const rate=overrides[j.id]!==undefined&&overrides[j.id]!==''?Number(overrides[j.id]):Number(org.vehicleUnitRate||0);
     return [{description:j.reference+' — Vehicle moves',quantity:j.vehicleCount,unitRate:rate,unit:'vehicle',amount:j.vehicleCount*rate,billingType:'vehicle' as const}];
