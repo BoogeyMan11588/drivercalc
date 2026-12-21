@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState, type ComponentType } from 'react'
+import { useState } from 'react'
 import {
   Activity,
   CalendarDays,
@@ -13,12 +13,12 @@ import {
   LayoutDashboard,
   Settings,
   Users,
-  type LucideProps,
+  type LucideIcon,
 } from 'lucide-react'
 import { AppShell } from '@/components/layouts/app-shell'
 import { ThemeToggle } from '@/components/theme-toggle'
 
-type IconType = ComponentType<LucideProps>
+type IconType = LucideIcon
 type NavItem = { label: string; href: string; icon: IconType }
 type NavGroup = { label: string; items: NavItem[] }
 
