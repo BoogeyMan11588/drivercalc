@@ -354,7 +354,7 @@ export default function OperationsDashboard() {
                         <ResourceChoices
                           title="Staff"
                           emptyMessage="No available staff. Add employees in Fleet & Staffing or release them from another assignment."
-                          items={options.staff.map((person) => ({ id: person.id, label: person.name, detail: `${person.role} · ${person.shift} shift` }))}
+                          items={options.staff.map((person) => ({ id: person.id, label: person.name, detail: `${person.shift} shift` }))}
                           selected={draftStaffIds}
                           onToggle={(id) => toggleId(id, draftStaffIds, setDraftStaffIds)}
                         />
