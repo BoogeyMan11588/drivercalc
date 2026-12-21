@@ -76,3 +76,22 @@ export function normalizeStaffMember(member: StaffMember, roles: StaffRole[]): S
   const match = legacyRole ? roles.find((role) => role.name.trim().toLocaleLowerCase() === legacyRole) : undefined;
   return { ...member, roleIds: match ? [match.id] : [] };
 }
+
+
+export interface StaffAssetAssignment {
+  assetId: string;
+  staffId: string;
+}
+
+/** Returns the unique employees assigned to any selected fleet asset. */
+export function defaultCrewForAssets(assetIds: string[], assignments: StaffAssetAssignment[]): string[] {
+  const selected = new Set(assetIds);
+  return [...new Set(assignments.filter((item) => selected.has(item.assetId)).map((item) => item.staffId))];
+}
+
+/** Match a configured qualification, including legacy free-text role records. */
+export function staffHasRole(member: StaffMember, roleId: string, roles: StaffRole[]): boolean {
+  if (member.roleIds?.includes(roleId)) return true;
+  const role = roles.find((item) => item.id === roleId);
+  return Boolean(role && member.role?.trim().toLocaleLowerCase() === role.name.trim().toLocaleLowerCase());
+}
