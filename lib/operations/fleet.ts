@@ -19,10 +19,24 @@ export interface StaffRole {
   active: boolean;
 }
 
+export const STAFF_ROLES_STORAGE_KEY = 'drivercalc-staff-roles';
+export const DEFAULT_STAFF_ROLES: StaffRole[] = [
+  { id: 'driver', name: 'Driver', active: true },
+  { id: 'lead', name: 'Lead', active: true },
+  { id: 'battery-technician', name: 'Battery Technician', active: true },
+  { id: 'shuttle-driver', name: 'Shuttle Driver', active: true },
+  { id: 'yard-coordinator', name: 'Yard Coordinator', active: true },
+  { id: 'supervisor', name: 'Supervisor', active: true },
+  { id: 'general-labor', name: 'General Labor', active: true },
+];
+
 export interface StaffMember {
   id: string;
   name: string;
+  /** Legacy free-text role retained for compatibility with existing roster data. */
   role: string;
+  /** Configurable employee qualifications; may include inactive role IDs already assigned. */
+  roleIds?: string[];
   shift: string;
   status: 'available' | 'assigned' | 'off_duty';
   qualifications: string;
@@ -53,4 +67,12 @@ export function capacitySummary(assets: FleetAsset[]) {
 
 export function availableStaffCount(staff: StaffMember[]): number {
   return staff.filter((person) => person.status === 'available').length;
+}
+
+/** Upgrade legacy free-text roles to matching configurable role IDs without discarding the original value. */
+export function normalizeStaffMember(member: StaffMember, roles: StaffRole[]): StaffMember {
+  if (Array.isArray(member.roleIds)) return member;
+  const legacyRole = member.role?.trim().toLocaleLowerCase();
+  const match = legacyRole ? roles.find((role) => role.name.trim().toLocaleLowerCase() === legacyRole) : undefined;
+  return { ...member, roleIds: match ? [match.id] : [] };
 }

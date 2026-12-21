@@ -1,19 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Check, X, Power } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Check, X, Power } from 'lucide-react';
+import { DEFAULT_STAFF_ROLES, STAFF_ROLES_STORAGE_KEY, type StaffRole } from '@/lib/operations/fleet';
 
-export type StaffRole = { id: string; name: string; active: boolean };
-const STORAGE_KEY = 'drivercalc-staff-roles';
-const DEFAULT_ROLES: StaffRole[] = [
-  { id: 'driver', name: 'Driver', active: true },
-  { id: 'lead', name: 'Lead', active: true },
-  { id: 'battery-technician', name: 'Battery Technician', active: true },
-  { id: 'shuttle-driver', name: 'Shuttle Driver', active: true },
-  { id: 'yard-coordinator', name: 'Yard Coordinator', active: true },
-  { id: 'supervisor', name: 'Supervisor', active: true },
-  { id: 'general-labor', name: 'General Labor', active: true },
-];
 const inputClass = 'h-10 rounded-md border border-input bg-background px-3 text-sm';
 
 function makeId() {
@@ -23,7 +14,7 @@ function makeId() {
 }
 
 export default function StaffRoleManager() {
-  const [roles, setRoles] = useState<StaffRole[]>(DEFAULT_ROLES);
+  const [roles, setRoles] = useState<StaffRole[]>(DEFAULT_STAFF_ROLES);
   const [loaded, setLoaded] = useState(false);
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,7 +22,7 @@ export default function StaffRoleManager() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STAFF_ROLES_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as StaffRole[];
         if (Array.isArray(parsed)) setRoles(parsed);
@@ -44,7 +35,7 @@ export default function StaffRoleManager() {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(roles));
+    if (loaded) localStorage.setItem(STAFF_ROLES_STORAGE_KEY, JSON.stringify(roles));
   }, [roles, loaded]);
 
   function addRole(event: React.FormEvent<HTMLFormElement>) {
@@ -66,11 +57,14 @@ export default function StaffRoleManager() {
   return (
     <main className="mx-auto max-w-[900px] space-y-6 px-4 py-8 sm:px-6">
       <div>
+        <Link href="/fleet" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Back to Fleet &amp; Staffing
+        </Link>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Resource planning</p>
         <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Role manager</h1>
         <p className="mt-2 text-sm text-muted-foreground">Configure employee qualifications independently from the position someone fills on a movement.</p>
       </div>
-      <section className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-4">
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
         <form onSubmit={addRole} className="flex flex-col gap-2 sm:flex-row">
           <input value={newName} onChange={event => setNewName(event.target.value)} placeholder="New role name" className={inputClass + ' flex-1'} aria-label="New role name" />
           <button type="submit" className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground"><Plus className="h-4 w-4" /> Add role</button>
