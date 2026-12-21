@@ -92,7 +92,7 @@ function NavigationSidebar({ collapsed }: { collapsed: boolean }) {
                   title={collapsed ? item.label : undefined}
                   aria-label={item.label}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${collapsed ? 'justify-center px-0' : ''} ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  className={`group flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium transition-colors ${collapsed ? 'justify-center px-0' : 'px-3'} ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                 >
                   <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
                   {!collapsed && <span className="truncate">{item.label}</span>}
