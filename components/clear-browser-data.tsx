@@ -1,0 +1,41 @@
+'use client';
+
+import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+const APP_STORAGE_PREFIX = 'drivercalc-';
+
+export default function ClearBrowserDataButton() {
+  function clearBrowserData() {
+    const confirmed = window.confirm(
+      'Are you sure you want to clear all DriverCalc data from this browser?\n\n' +
+      'This permanently deletes locally saved movement jobs, staff, fleet assets, and weather location settings. ' +
+      'This action cannot be undone. It does not affect other browsers or devices.'
+    );
+
+    if (!confirmed) return;
+
+    let removed = 0;
+    for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+      const key = window.localStorage.key(index);
+      if (key?.startsWith(APP_STORAGE_PREFIX)) {
+        window.localStorage.removeItem(key);
+        removed += 1;
+      }
+    }
+
+    toast.success(`Cleared ${removed} DriverCalc browser data item${removed === 1 ? '' : 's'}.`);
+    window.setTimeout(() => window.location.reload(), 900);
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={clearBrowserData}
+      className="inline-flex h-10 items-center gap-2 rounded-md border border-destructive/40 px-3 text-sm font-medium text-destructive hover:bg-destructive/10"
+    >
+      <Trash2 className="h-4 w-4" />
+      Clear browser data
+    </button>
+  );
+}
