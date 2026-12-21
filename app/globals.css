@@ -181,6 +181,6 @@
 
 
 /* Dashboard density preference */
-html[data-density='compact'] .rounded-xl > .p-5 { padding: 1rem; }
-html[data-density='compact'] .rounded-xl > .p-4 { padding: 0.75rem; }
+html[data-density='compact'] .rounded-xl.p-5 { padding: 1rem; }
+html[data-density='compact'] .rounded-xl.p-4 { padding: 0.75rem; }
 html[data-density='compact'] .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
