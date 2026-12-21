@@ -50,6 +50,7 @@ const STAFF_KEY = 'drivercalc-staff-roster';
 const ASSET_KEY = 'drivercalc-fleet-assets';
 const ROLES_KEY = STAFF_ROLES_STORAGE_KEY;
 const RESOURCE_ASSIGNMENT_KEY = 'drivercalc-resource-assignments';
+const DAILY_SCHEDULE_KEY = 'drivercalc-daily-labor-schedules';
 
 const statusLabels: Record<JobStatus, string> = {
   planned: 'Planned',
@@ -100,6 +101,7 @@ export default function OperationsDashboard() {
   const [assets, setAssets] = useState<FleetAsset[]>([]);
   const [roles, setRoles] = useState<StaffRole[]>(DEFAULT_STAFF_ROLES);
   const [resourceAssignments, setResourceAssignments] = useState<ResourceAssignment[]>([]);
+  const [scheduledStaffIds, setScheduledStaffIds] = useState<string[] | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -118,6 +120,7 @@ export default function OperationsDashboard() {
       const rawAssets = localStorage.getItem(ASSET_KEY);
       const rawRoles = localStorage.getItem(ROLES_KEY);
       const rawResourceAssignments = localStorage.getItem(RESOURCE_ASSIGNMENT_KEY);
+      const rawDailySchedules = localStorage.getItem(DAILY_SCHEDULE_KEY);
       if (rawJobs) {
         const parsed = JSON.parse(rawJobs) as MovementJob[];
         // Browser storage is only available after mount; restore persisted jobs once.
@@ -139,6 +142,13 @@ export default function OperationsDashboard() {
       if (rawResourceAssignments) {
         const parsed = JSON.parse(rawResourceAssignments) as ResourceAssignment[];
         if (Array.isArray(parsed)) setResourceAssignments(parsed);
+      }
+      if (rawDailySchedules) {
+        const parsed = JSON.parse(rawDailySchedules) as { date: string; entries: { staffId: string }[] }[];
+        const currentDate = new Date();
+        const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-');
+        const todaySchedule = Array.isArray(parsed) ? parsed.find(item => item.date === today) : undefined;
+        if (todaySchedule) setScheduledStaffIds(todaySchedule.entries.map(entry => entry.staffId));
       }
     } catch {
       // Keep the dashboard usable if one browser-local record is malformed.
@@ -277,6 +287,7 @@ export default function OperationsDashboard() {
       // roster's legacy global "assigned" flag. Off-duty staff remain unavailable.
       staff: staff.filter((person) =>
         person.status !== 'off_duty'
+        && (scheduledStaffIds === null || scheduledStaffIds.includes(person.id))
         && (!reservedStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))),
       assets: assets.filter((asset) =>
         asset.status !== 'maintenance'
