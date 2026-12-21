@@ -136,6 +136,7 @@ export default function OperationsDashboard() {
   const [resourceAssignments, setResourceAssignments] = useState<ResourceAssignment[]>([]);
   const [overtimeRecords, setOvertimeRecords] = useState<OvertimeRecord[]>([]);
   const [scheduledStaffIds, setScheduledStaffIds] = useState<string[] | null>(null);
+  const [scheduleStaffByDate, setScheduleStaffByDate] = useState<Record<string, string[]>>({});
   const [loaded, setLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -184,10 +185,13 @@ export default function OperationsDashboard() {
       }
       if (rawDailySchedules) {
         const parsed = JSON.parse(rawDailySchedules) as { date: string; entries: { staffId: string }[] }[];
+        const schedules = Array.isArray(parsed) ? parsed : [];
+        const scheduleMap = Object.fromEntries(schedules.map(item => [item.date, item.entries.map(entry => entry.staffId)]));
+        setScheduleStaffByDate(scheduleMap);
         const currentDate = new Date();
         const today = [currentDate.getFullYear(), String(currentDate.getMonth() + 1).padStart(2, '0'), String(currentDate.getDate()).padStart(2, '0')].join('-');
-        const todaySchedule = Array.isArray(parsed) ? parsed.find(item => item.date === today) : undefined;
-        if (todaySchedule) setScheduledStaffIds(todaySchedule.entries.map(entry => entry.staffId));
+        const todaySchedule = scheduleMap[today];
+        if (todaySchedule) setScheduledStaffIds(todaySchedule);
       }
     } catch {
       // Keep the dashboard usable if one browser-local record is malformed.
@@ -332,12 +336,14 @@ export default function OperationsDashboard() {
     const reservedStaffIds = new Set(otherActiveJobs.flatMap((item) => item.assignedStaffIds ?? []));
     const reservedAssetIds = new Set(otherActiveJobs.flatMap((item) => item.assignedAssetIds ?? []));
     const overtimeStaffIds = new Set(overtimeRecords.filter(record => movementOverlapsOvertime(job, record)).map(record => record.staffId));
+    const scheduleDate = job.plannedStart ? job.plannedStart.slice(0, 10) : new Date().toLocaleDateString('en-CA');
+    const dayScheduledStaffIds = Object.prototype.hasOwnProperty.call(scheduleStaffByDate, scheduleDate) ? scheduleStaffByDate[scheduleDate] : (job.plannedStart ? null : scheduledStaffIds);
     return {
       // Assignment status is derived from movement reservations, not the
       // roster's legacy global "assigned" flag. Off-duty staff remain unavailable.
       staff: staff.filter((person) =>
         person.status !== 'off_duty'
-        && (scheduledStaffIds === null || scheduledStaffIds.includes(person.id))
+        && (dayScheduledStaffIds === null || dayScheduledStaffIds.includes(person.id))
         && (!reservedStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))
         && (!overtimeStaffIds.has(person.id) || (job.assignedStaffIds ?? []).includes(person.id))),
       assets: assets.filter((asset) =>
@@ -481,12 +487,15 @@ export default function OperationsDashboard() {
                   {(() => {
                     const staffIds = job.assignedStaffIds ?? [];
                     const overlappingJobs = jobs.filter(other => other.id !== job.id && isResourceReserved(other) && isResourceReserved(job) && windowsOverlap(job, other) && (other.assignedStaffIds ?? []).some(id => staffIds.includes(id)));
+                    const assetIds = job.assignedAssetIds ?? [];
+                    const overlappingFleetJobs = jobs.filter(other => other.id !== job.id && isResourceReserved(other) && isResourceReserved(job) && windowsOverlap(job, other) && (other.assignedAssetIds ?? []).some(id => assetIds.includes(id)));
                     const overtimeConflicts = overtimeRecords.filter(record => staffIds.includes(record.staffId) && movementOverlapsOvertime(job, record));
                     const unfilled = (job.staffingPositions ?? []).reduce((sum, position) => sum + Math.max(0, position.requiredCount - position.assignedStaffIds.length), 0);
-                    const alerts = overlappingJobs.length + overtimeConflicts.length + unfilled;
+                    const alerts = overlappingJobs.length + overlappingFleetJobs.length + overtimeConflicts.length + unfilled;
                     return alerts > 0 ? <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-200">
                       <p className="font-semibold">Scheduling review · {alerts} item{alerts === 1 ? '' : 's'}</p>
-                      {overlappingJobs.map(other => <p key={other.id}>Staff overlap with {other.reference} ({formatWindow(other)}).</p>)}
+                      {overlappingJobs.map(other => <p key={'staff-' + other.id}>Staff overlap with {other.reference} ({formatWindow(other)}).</p>)}
+                      {overlappingFleetJobs.map(other => <p key={'fleet-' + other.id}>Fleet overlap with {other.reference} ({formatWindow(other)}).</p>)}
                       {overtimeConflicts.map(record => <p key={record.staffId + record.date}>OT overlap: {staff.find(person => person.id === record.staffId)?.name ?? 'Assigned employee'} has {record.duration}-hour OT on {record.date}.</p>)}
                       {unfilled > 0 && <p>{unfilled} required staffing position(s) remain unfilled.</p>}
                     </div> : null;
