@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bus, CarFront, HardHat, Plus, Trash2, Users, Wrench } from 'lucide-react';
-import { availableStaffCount, capacitySummary, type AssetStatus, type CapacityType, type FleetAsset, type StaffMember } from '@/lib/operations/fleet';
+import { availableStaffCount, capacitySummary, DEFAULT_STAFF_ROLES, normalizeStaffMember, STAFF_ROLES_STORAGE_KEY, type AssetStatus, type CapacityType, type FleetAsset, type StaffMember, type StaffRole } from '@/lib/operations/fleet';
 
 const ASSET_KEY = 'drivercalc-fleet-assets';
 const STAFF_KEY = 'drivercalc-staff-roster';
@@ -29,17 +29,26 @@ function makeId() {
 export default function FleetStaffing() {
   const [assets, setAssets] = useState<FleetAsset[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [roles, setRoles] = useState<StaffRole[]>(DEFAULT_STAFF_ROLES);
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<'fleet' | 'staff'>('fleet');
   const [assetForm, setAssetForm] = useState({ name: '', category: 'Shuttle van', capacityType: 'employee_transport' as CapacityType, capacity: '12', status: 'available' as AssetStatus, assignedStaff: '1', notes: '' });
-  const [staffForm, setStaffForm] = useState({ name: '', role: 'Driver', shift: 'Day', qualifications: '' });
+  const [staffForm, setStaffForm] = useState({ name: '', shift: 'Day', qualifications: '' });
 
   useEffect(() => {
     try {
       const savedAssets = localStorage.getItem(ASSET_KEY);
       const savedStaff = localStorage.getItem(STAFF_KEY);
+      const savedRoles = localStorage.getItem(STAFF_ROLES_STORAGE_KEY);
+      const configuredRoles = savedRoles ? JSON.parse(savedRoles) as StaffRole[] : DEFAULT_STAFF_ROLES;
+      const safeRoles = Array.isArray(configuredRoles) ? configuredRoles : DEFAULT_STAFF_ROLES;
+      setRoles(safeRoles);
       if (savedAssets) setAssets(JSON.parse(savedAssets) as FleetAsset[]);
-      if (savedStaff) setStaff(JSON.parse(savedStaff) as StaffMember[]);
+      if (savedStaff) {
+        const parsedStaff = JSON.parse(savedStaff) as StaffMember[];
+        if (Array.isArray(parsedStaff)) setStaff(parsedStaff.map(person => normalizeStaffMember(person, safeRoles)));
+      }
     } catch {
       localStorage.removeItem(ASSET_KEY);
       localStorage.removeItem(STAFF_KEY);
@@ -68,8 +77,10 @@ export default function FleetStaffing() {
   function addStaff(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!staffForm.name.trim()) return;
-    setStaff((current) => [{ id: makeId(), name: staffForm.name.trim(), role: staffForm.role.trim(), shift: staffForm.shift, qualifications: staffForm.qualifications.trim(), status: 'available' }, ...current]);
-    setStaffForm({ name: '', role: 'Driver', shift: 'Day', qualifications: '' });
+    const assignedRoles = roles.filter(role => role.active && selectedRoleIds.includes(role.id));
+    setStaff((current) => [{ id: makeId(), name: staffForm.name.trim(), role: assignedRoles[0]?.name ?? '', roleIds: assignedRoles.map(role => role.id), shift: staffForm.shift, qualifications: staffForm.qualifications.trim(), status: 'available' }, ...current]);
+    setSelectedRoleIds([]);
+    setStaffForm({ name: '', role: '', shift: 'Day', qualifications: '' });
   }
 
   return (
@@ -128,7 +139,7 @@ export default function FleetStaffing() {
             <p className="mb-4 text-sm text-muted-foreground">Track availability, shift, role, and qualifications. Avoid storing sensitive employee information here.</p>
             <form onSubmit={addStaff} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Employee name / ID"><input required value={staffForm.name} onChange={e => setStaffForm(v => ({ ...v, name: e.target.value }))} placeholder="Name or employee ID" className={inputClass} /></Field>
-              <Field label="Role"><input value={staffForm.role} onChange={e => setStaffForm(v => ({ ...v, role: e.target.value }))} className={inputClass} /></Field>
+              <Field label="Employee qualifications"><div className="flex min-h-10 flex-wrap gap-x-4 gap-y-2 rounded-md border border-input bg-background p-3">{roles.filter(role => role.active).map(role => <label key={role.id} className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedRoleIds.includes(role.id)} onChange={event => setSelectedRoleIds(current => event.target.checked ? [...current, role.id] : current.filter(id => id !== role.id))} />{role.name}</label>)}{roles.every(role => !role.active) && <span className="text-xs text-muted-foreground">No active roles. Add or reactivate roles in Role Manager.</span>}</div></Field>
               <Field label="Shift"><select value={staffForm.shift} onChange={e => setStaffForm(v => ({ ...v, shift: e.target.value }))} className={inputClass}><option>Day</option><option>Evening</option><option>Overnight</option><option>Flexible</option></select></Field>
               <Field label="Qualifications"><input value={staffForm.qualifications} onChange={e => setStaffForm(v => ({ ...v, qualifications: e.target.value }))} placeholder="CDL, equipment, team lead..." className={inputClass} /></Field>
               <div className="flex items-end sm:col-span-2 lg:col-span-4"><button className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground"><Plus className="h-4 w-4" /> Add employee</button></div>
@@ -136,7 +147,8 @@ export default function FleetStaffing() {
           </section>
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border p-4"><h2 className="font-display text-lg font-semibold">Staff roster</h2><p className="text-xs text-muted-foreground">{staff.length} people · {availableStaff} available · local browser storage</p></div>
-            {!loaded ? <p className="p-6 text-sm text-muted-foreground">Loading…</p> : staff.length === 0 ? <Empty text="No employees on the roster yet. Add staff to begin planning coverage." /> : <div className="divide-y divide-border">{staff.map(person => <article key={person.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_150px_150px_40px] md:items-center"><div><p className="font-semibold">{person.name}</p><p className="text-xs text-muted-foreground">{person.role} · {person.shift} shift{person.qualifications ? ' · ' + person.qualifications : ''}</p></div><select aria-label={'Availability for ' + person.name} value={person.status} onChange={e => setStaff(current => current.map(item => item.id === person.id ? { ...item, status: e.target.value as StaffMember['status'] } : item))} className={inputClass}><option value="available">Available</option><option value="assigned">Assigned</option><option value="off_duty">Off duty</option></select><span className="text-xs text-muted-foreground">Roster member</span><button aria-label={'Delete ' + person.name} onClick={() => setStaff(current => current.filter(item => item.id !== person.id))} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></article>)}</div>}
+            {!loaded ? <p className="p-6 text-sm text-muted-foreground">Loading…</p> : staff.length === 0 ? <Empty text="No employees on the roster yet. Add staff to begin planning coverage." /> : <div className="divide-y divide-border">{staff.map(person => <article key={person.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_150px_150px_40px] md:items-center"><div><p className="font-semibold">{person.name}</p><p className="text-xs text-muted-foreground">{(person.roleIds ?? []).map(id => roles.find(role => role.id === id)?.name ?? 'Inactive / unavailable role').join(', ') || person.role || 'No roles assigned'} · {person.shift} shift{person.qualifications ? ' · ' + person.qualifications : ''}</p>
+                <details className="mt-2"><summary className="w-fit cursor-pointer text-xs font-medium text-primary">Edit qualifications</summary><div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 rounded-md border border-border p-3">{roles.map(role => { const assigned = (person.roleIds ?? []).includes(role.id); return <label key={role.id} className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={assigned} disabled={!role.active && !assigned} onChange={event => setStaff(current => current.map(item => item.id === person.id ? { ...item, roleIds: event.target.checked ? [...(item.roleIds ?? []), role.id] : (item.roleIds ?? []).filter(id => id !== role.id), role: event.target.checked && !(item.roleIds ?? []).length ? role.name : item.role }))} />{role.name}{!role.active ? ' (inactive)' : ''}</label>; })}</div></details></div><select aria-label={'Availability for ' + person.name} value={person.status} onChange={e => setStaff(current => current.map(item => item.id === person.id ? { ...item, status: e.target.value as StaffMember['status'] } : item))} className={inputClass}><option value="available">Available</option><option value="assigned">Assigned</option><option value="off_duty">Off duty</option></select><span className="text-xs text-muted-foreground">Roster member</span><button aria-label={'Delete ' + person.name} onClick={() => setStaff(current => current.filter(item => item.id !== person.id))} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></article>)}</div>}
           </section>
         </>
       )}
