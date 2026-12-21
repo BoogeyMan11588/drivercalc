@@ -266,7 +266,7 @@ export default function OperationsDashboard() {
 
   function updateStatus(id: string, status: JobStatus) {
     setJobs((current) => current.map((job) => job.id === id
-      ? { ...job, status, ...(status === 'completed' || status === 'on_hold' ? { assignedStaffIds: [], assignedAssetIds: [] } : {}) }
+      ? { ...job, status, ...(status === 'on_hold' ? { assignedStaffIds: [], assignedAssetIds: [] } : {}) }
       : job));
     if (status === 'completed' || status === 'on_hold') setEditingJobId((current) => current === id ? null : current);
   }
@@ -483,6 +483,7 @@ export default function OperationsDashboard() {
                     <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
                       <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
                     </button>
+                    {job.status === 'completed' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
                     <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
                   </div>
 
