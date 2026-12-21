@@ -19,6 +19,7 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import dynamic from 'next/dynamic';
 import { ThemeToggle } from '@/components/theme-toggle';
+import ClearBrowserDataButton from '@/components/clear-browser-data';
 import NextLink from 'next/link';
 
 const CompletionChart = dynamic(() => import('@/components/completion-chart'), {
@@ -372,6 +373,7 @@ export default function DriverCalculator() {
                 <span>Ops Center</span>
               </NextLink>
             </Button>
+            <ClearBrowserDataButton />
             <ThemeToggle />
           </div>
         </div>
