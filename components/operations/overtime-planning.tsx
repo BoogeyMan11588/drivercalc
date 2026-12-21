@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, Plus, Users, CheckCircle2, XCircle } from 'lucide-react';
 import { DEFAULT_STAFF_ROLES, normalizeStaffMember, STAFF_ROLES_STORAGE_KEY, type StaffMember, type StaffRole } from '@/lib/operations/fleet';
 
@@ -54,8 +54,7 @@ export default function OvertimePlanning() {
   const hasRegularSchedule = schedules.some(item => item.date === date);
   const departments = [...new Set(staff.map(person => person.department?.trim()).filter((value): value is string => Boolean(value)))].sort();
   const candidates = staff.filter(person => person.status !== 'off_duty' && !activeIds.has(person.id) && (departmentFilter === 'all' || (person.department ?? '') === departmentFilter));
-  const assigned = dayRecords.filter(item => item.status === 'assigned' || item.status === 'completed');
-  const totals = useMemo(() => dayRecords.reduce((sum,item) => { if (item.status === 'assigned' || item.status === 'completed') sum.hours += item.duration; if (item.status === 'assigned') sum.assigned += 1; if (item.status === 'volunteered') sum.volunteers += 1; return sum; },{hours:0,assigned:0,volunteers:0}),[dayRecords]);
+  const totals = dayRecords.reduce((sum,item) => { if (item.status === 'assigned' || item.status === 'completed') sum.hours += item.duration; if (item.status === 'assigned') sum.assigned += 1; if (item.status === 'volunteered') sum.volunteers += 1; return sum; },{hours:0,assigned:0,volunteers:0});
 
   function addRecord(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
