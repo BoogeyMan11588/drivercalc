@@ -486,7 +486,7 @@ export default function OperationsDashboard() {
               const options = availableForJob(job);
               return (
                 <article key={job.id} className="space-y-3 p-4">
-                  <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_170px_minmax(0,auto)] lg:items-center">
+                  <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_170px_340px] lg:items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">{job.reference}</h3>
@@ -510,7 +510,7 @@ export default function OperationsDashboard() {
                       {job.status === 'completed' && (job.billingMethod ?? 'labor') === 'labor' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 shrink-0 whitespace-nowrap rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
                       <AlertDialog open={deleteJobId === job.id} onOpenChange={(open) => setDeleteJobId(open ? job.id : null)}>
                         <AlertDialogTrigger asChild>
-                          <button type="button" aria-label={`Delete movement ${job.reference}`} title="Delete movement" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <button type="button" aria-label={`Delete movement ${job.reference}`} title="Delete movement" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </AlertDialogTrigger>
@@ -544,11 +544,15 @@ export default function OperationsDashboard() {
                       {unfilled > 0 && <p>{unfilled} required staffing position(s) remain unfilled.</p>}
                     </div> : null;
                   })()}
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {assignedStaff.length} staff assigned</span>
-                    <span className="inline-flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" /> {assignedAssets.length} fleet assets assigned</span>
-                    {assignedStaff.length > 0 && <span>Staff: {assignedStaff.map((person) => person.name).join(', ')}</span>}
-                    {assignedAssets.length > 0 && <span>Fleet: {assignedAssets.map((asset) => asset.name).join(', ')}</span>}
+                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                    <div className="min-w-0 rounded-md border border-border/70 bg-muted/20 px-3 py-2">
+                      <div className="mb-1 flex items-center gap-1.5 font-medium text-foreground"><Users className="h-3.5 w-3.5 text-muted-foreground" /> Staff <span className="font-normal text-muted-foreground">· {assignedStaff.length} assigned</span></div>
+                      <p className="break-words leading-relaxed text-muted-foreground">{assignedStaff.length > 0 ? assignedStaff.map((person) => person.name).join(', ') : 'No staff assigned'}</p>
+                    </div>
+                    <div className="min-w-0 rounded-md border border-border/70 bg-muted/20 px-3 py-2">
+                      <div className="mb-1 flex items-center gap-1.5 font-medium text-foreground"><Truck className="h-3.5 w-3.5 text-muted-foreground" /> Fleet <span className="font-normal text-muted-foreground">· {assignedAssets.length} assigned</span></div>
+                      <p className="break-words leading-relaxed text-muted-foreground">{assignedAssets.length > 0 ? assignedAssets.map((asset) => asset.name).join(', ') : 'No fleet assets assigned'}</p>
+                    </div>
                   </div>
 
                   {isEditing && (
