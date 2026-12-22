@@ -14,13 +14,15 @@ This guide prepares an isolated Supabase project for the DriverCalc map prototyp
 2. Open `supabase/migrations/202612220001_map_foundation.sql` from this repository.
 3. Paste the complete SQL into a new query and run it.
 4. Run `supabase/migrations/202612220002_facility_map_details.sql` to add facility descriptions, the optional outer-boundary GeoJSON, and the shared default-facility flag.
+5. Run `supabase/migrations/202612220002_map_categories.sql` to add facility-specific area and pin categories.
 5. In **Table Editor**, verify these tables exist:
    - `facilities`
    - `map_areas`
    - `map_markers`
-6. Confirm Row Level Security is enabled on all three tables.
+   - `map_categories`
+6. Confirm Row Level Security is enabled on all four tables.
 
-The schema stores area outlines as GeoJSON Polygon/MultiPolygon and point markers as GeoJSON Point. GeoJSON coordinates use [longitude, latitude]. There are no nested areas or sub-area relationships.
+The schema stores area outlines as GeoJSON Polygon/MultiPolygon and point markers as GeoJSON Point. The map category manager is available at `/map/categories`; categories are facility-specific and include a name, color, and enable/disable control. GeoJSON coordinates use [longitude, latitude]. There are no nested areas or sub-area relationships.
 
 ## 3. Temporary development access warning
 
