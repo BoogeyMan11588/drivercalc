@@ -13,11 +13,12 @@ This guide prepares an isolated Supabase project for the DriverCalc map prototyp
 1. Open the project dashboard and select **SQL Editor**.
 2. Open `supabase/migrations/202612220001_map_foundation.sql` from this repository.
 3. Paste the complete SQL into a new query and run it.
-4. In **Table Editor**, verify these tables exist:
+4. Run `supabase/migrations/202612220002_facility_map_details.sql` to add facility descriptions, the optional outer-boundary GeoJSON, and the shared default-facility flag.
+5. In **Table Editor**, verify these tables exist:
    - `facilities`
    - `map_areas`
    - `map_markers`
-5. Confirm Row Level Security is enabled on all three tables.
+6. Confirm Row Level Security is enabled on all three tables.
 
 The schema stores area outlines as GeoJSON Polygon/MultiPolygon and point markers as GeoJSON Point. GeoJSON coordinates use [longitude, latitude]. There are no nested areas or sub-area relationships.
 
@@ -43,9 +44,12 @@ At the repository root, create a local `.env.local` file using `.env.example` as
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=YOUR_MAPBOX_PUBLIC_TOKEN
 ```
 
-Replace both placeholders with values from your development project. Keep `.env.local` on your machine; it is ignored by Git. Restart the Next.js development server after changing environment variables.
+Replace the Supabase placeholders with values from your development project. Create a Mapbox public access token for map tiles and address search; restrict it to your app's local and deployed URLs. The token is designed for browser use, but should still have URL restrictions. Keep `.env.local` on your machine; it is ignored by Git. Restart the Next.js development server after changing environment variables.
+
+The Facility Map is available from the main navigation at `/map`. It uses the Supabase Data API for facility records and Mapbox GL JS for the map, basemaps, geocoding, and facility boundary drawing. Facility preferences currently use browser-local storage until per-user preferences are introduced with authentication.
 
 The application connection helper is in `lib/supabase/client.ts`. It uses the Supabase Data API with the publishable key and includes a read-only connection check against `facilities`. It does not use a service-role key or bypass RLS.
 
