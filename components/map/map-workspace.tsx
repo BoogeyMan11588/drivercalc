@@ -158,8 +158,14 @@ export function MapWorkspace() {
     const applyCategoryColors = () => {
       const areaColors = categories.filter(item => item.kind === 'area' && item.is_active).flatMap(item => [item.slug, item.color]);
       const markerColors = categories.filter(item => item.kind === 'marker' && item.is_active).flatMap(item => [item.slug, item.color]);
-      if (map.getLayer('operational-areas-fill')) map.setPaintProperty('operational-areas-fill', 'fill-color', ['case', ['get', 'selected'], '#f59e0b', ['match', ['get', 'category'], ...areaColors, '#3b82f6']]);
-      if (map.getLayer('internal-markers-circles')) map.setPaintProperty('internal-markers-circles', 'circle-color', ['case', ['get', 'selected'], '#ffffff', ['match', ['get', 'category'], ...markerColors, '#f59e0b']]);
+      const areaColorExpression = areaColors.length > 0
+        ? ['match', ['get', 'category'], ...areaColors, '#3b82f6']
+        : '#3b82f6';
+      const markerColorExpression = markerColors.length > 0
+        ? ['match', ['get', 'category'], ...markerColors, '#f59e0b']
+        : '#f59e0b';
+      if (map.getLayer('operational-areas-fill')) map.setPaintProperty('operational-areas-fill', 'fill-color', ['case', ['get', 'selected'], '#f59e0b', areaColorExpression]);
+      if (map.getLayer('internal-markers-circles')) map.setPaintProperty('internal-markers-circles', 'circle-color', ['case', ['get', 'selected'], '#ffffff', markerColorExpression]);
     };
     if (map.isStyleLoaded()) applyCategoryColors();
     map.on('style.load', applyCategoryColors);
