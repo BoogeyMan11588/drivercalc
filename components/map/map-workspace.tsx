@@ -152,6 +152,20 @@ export function MapWorkspace() {
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map) return;
+    const applyCategoryColors = () => {
+      const areaColors = categories.filter(item => item.kind === 'area' && item.is_active).flatMap(item => [item.slug, item.color]);
+      const markerColors = categories.filter(item => item.kind === 'marker' && item.is_active).flatMap(item => [item.slug, item.color]);
+      if (map.getLayer('operational-areas-fill')) map.setPaintProperty('operational-areas-fill', 'fill-color', ['case', ['get', 'selected'], '#f59e0b', ['match', ['get', 'category'], ...areaColors, '#3b82f6']]);
+      if (map.getLayer('internal-markers-circles')) map.setPaintProperty('internal-markers-circles', 'circle-color', ['case', ['get', 'selected'], '#ffffff', ['match', ['get', 'category'], ...markerColors, '#f59e0b']]);
+    };
+    if (map.isStyleLoaded()) applyCategoryColors();
+    map.on('style.load', applyCategoryColors);
+    return () => map.off('style.load', applyCategoryColors);
+  }, [categories, token]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!map || !selected) return;
     facilityMarkerRef.current?.remove();
     facilityMarkerRef.current = null;
