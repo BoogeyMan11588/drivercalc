@@ -7,11 +7,14 @@ import { MoreHorizontal, Settings } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   Activity,
+  ArrowRight,
   Check,
+  Clock3,
   ClipboardList,
   MapPinned,
   Plus,
   Truck,
+  Users,
   X,
   Trash2,
 } from 'lucide-react';
