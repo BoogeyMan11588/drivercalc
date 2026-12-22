@@ -283,6 +283,7 @@ export function MapWorkspace() {
 
   const beginArea = () => {
     if (!selected) return toast.error('Select or create a facility first.');
+    if (drawing || placingMarker) return toast.error('Finish or cancel the current map action first.');
     areaPoints.current = [];
     setDrawingArea(true);
     mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
@@ -305,15 +306,20 @@ export function MapWorkspace() {
 
   const beginMarker = () => {
     if (!selected) return toast.error('Select or create a facility first.');
+    if (drawing || drawingArea) return toast.error('Finish or cancel the current map action first.');
     setPlacingMarker(true);
     mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
     toast.message('Click the map where the internal marker should be placed.');
   };
 
   const editLocation = (kind: 'area' | 'marker', item: MapArea | MapMarker) => {
-    const coordinates = kind === 'area'
-      ? ((item as MapArea).geometry.type === 'Polygon' ? (item as MapArea).geometry.coordinates[0] : (item as MapArea).geometry.coordinates[0][0])
-      : [(item as MapMarker).geometry.coordinates];
+    let coordinates: [number, number][];
+    if (kind === 'area') {
+      const geometry = (item as MapArea).geometry;
+      coordinates = geometry.type === 'Polygon' ? geometry.coordinates[0] : geometry.coordinates[0][0];
+    } else {
+      coordinates = [(item as MapMarker).geometry.coordinates];
+    }
     setEditingLocationId(item.id);
     setLocationForm({ kind, name: item.name, category: item.category, notes: item.notes ?? '', coordinates: coordinates.map(point => [point[0], point[1]] as [number, number]) });
   };
@@ -348,6 +354,7 @@ export function MapWorkspace() {
 
   const beginBoundary = () => {
     if (!selected) return toast.error('Select or create a facility first.');
+    if (drawingArea || placingMarker) return toast.error('Finish or cancel the current map action first.');
     boundaryPoints.current = [];
     setDrawing(true);
     mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
@@ -389,6 +396,17 @@ export function MapWorkspace() {
     }
   };
 
+  const clearBoundary = async () => {
+    if (!selected || !selected.boundary || !window.confirm('Remove the saved facility boundary?')) return;
+    setSaving(true);
+    try {
+      const saved = await saveFacility({ name: selected.name, boundary: null }, selected.id);
+      await refreshFacilities(saved.id);
+      toast.success('Facility boundary removed.');
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not remove facility boundary.'); }
+    finally { setSaving(false); }
+  };
+
   const fitFacility = () => {
     if (!selected || !mapRef.current) return;
     if (selected.boundary?.coordinates?.[0]?.length) {
@@ -410,9 +428,9 @@ export function MapWorkspace() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => startEditing()}><Plus /> Add facility</Button>
-          <Button onClick={beginBoundary} disabled={!selected || drawing}><Pencil /> Draw boundary</Button>
-          <Button variant="outline" onClick={beginArea} disabled={!selected || drawingArea}><Plus /> Add area</Button>
-          <Button variant="outline" onClick={beginMarker} disabled={!selected || placingMarker}><MapPinned /> Add marker</Button>
+          <Button onClick={beginBoundary} disabled={!selected || drawing || drawingArea || placingMarker}><Pencil /> Draw boundary</Button>
+          <Button variant="outline" onClick={beginArea} disabled={!selected || drawingArea || drawing || placingMarker}><Plus /> Add area</Button>
+          <Button variant="outline" onClick={beginMarker} disabled={!selected || placingMarker || drawing || drawingArea}><MapPinned /> Add marker</Button>
         </div>
       </div>
 
@@ -474,7 +492,7 @@ export function MapWorkspace() {
             {drawing && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{boundaryPoints.current.length} points</span><Button size="sm" onClick={() => void saveBoundary()} disabled={saving || boundaryPoints.current.length < 3}><Check /> Save boundary</Button><Button size="sm" variant="outline" onClick={cancelBoundary}><X /> Cancel</Button></div>}
             {drawingArea && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{areaPoints.current.length} points · area</span><Button size="sm" onClick={() => void saveArea()} disabled={areaPoints.current.length < 3}><Check /> Continue</Button><Button size="sm" variant="outline" onClick={cancelArea}><X /> Cancel</Button></div>}
             {placingMarker && <div className="absolute left-3 top-3 z-10 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs shadow-lg">Click map to place marker · <button className="font-semibold text-primary" onClick={() => { setPlacingMarker(false); mapRef.current?.getCanvas().style.removeProperty('cursor'); }}>Cancel</button></div>}
-            {selected && !drawing && !drawingArea && <div className="absolute right-3 top-3 z-10"><Button size="sm" variant="secondary" onClick={() => setShowBoundary(value => { window.localStorage.setItem('drivercalc-map-show-boundary', String(!value)); return !value; })}>{showBoundary ? 'Hide facility boundary' : 'Show facility boundary'}</Button></div>}
+            {selected && !drawing && !drawingArea && <div className="absolute right-3 top-3 z-10 flex gap-2"><Button size="sm" variant="secondary" onClick={() => setShowBoundary(value => { window.localStorage.setItem('drivercalc-map-show-boundary', String(!value)); return !value; })}>{showBoundary ? 'Hide facility boundary' : 'Show facility boundary'}</Button>{selected.boundary && <Button size="sm" variant="secondary" onClick={() => void clearBoundary()} disabled={saving}>Remove boundary</Button>}</div>}
             {selected && !drawing && <div className="absolute bottom-3 left-3 z-10 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={fitFacility}><Crosshair /> Fit facility</Button><Button size="sm" variant="secondary" onClick={beginBoundary}><Pencil /> {selected.boundary ? 'Redraw boundary' : 'Draw boundary'}</Button></div>}
           </div>
           {selected && <div className="grid gap-3 border-t border-border p-4 md:grid-cols-2">
