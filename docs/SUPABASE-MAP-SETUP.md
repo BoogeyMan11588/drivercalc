@@ -5,10 +5,8 @@ This guide prepares an isolated Supabase project for the DriverCalc map prototyp
 ## 1. Create a development project
 
 1. Sign in to [Supabase](https://supabase.com/).
-2. Create a new project named `drivercalc-map-dev`.
-3. Choose a strong database password and save it in a password manager.
-4. Use a development project only. Do not connect production or operational data.
-5. Wait for the database to finish provisioning.
+2. Create a project named `drivercalc-map-dev` (or use the development project already created for this work).
+3. Use a development project only. Do not connect production or operational data.
 
 ## 2. Apply the map schema
 
@@ -31,42 +29,29 @@ The migration installs temporary RLS policies that allow anonymous and authentic
 
 These temporary policies must be replaced with workspace-scoped policies before production use or before Clerk is enabled.
 
-## 4. Get the client connection values
+## 4. Configure DriverCalc locally
 
-In **Project Settings → API** (or the project's API keys page), copy:
+In Supabase **Project Settings → API**, copy:
 
 - Project URL
-- Publishable key (the key intended for browser clients)
+- Publishable key
 
-Do not copy or use the secret/service-role key for the browser integration.
+Do not use the secret/service-role key.
 
-The application will use these environment variables when the client integration is added:
+At the repository root, create a local `.env.local` file using `.env.example` as the template:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-Keep real values in local ignored environment files and the deployment environment. Do not commit them.
+Replace both placeholders with values from your development project. Keep `.env.local` on your machine; it is ignored by Git. Restart the Next.js development server after changing environment variables.
 
-## 5. Verify database access
+The application connection helper is in `lib/supabase/client.ts`. It uses the Supabase Data API with the publishable key and includes a read-only connection check against `facilities`. It does not use a service-role key or bypass RLS.
 
-After the schema is applied, use the Supabase Table Editor to create one test facility. Then add a test area with GeoJSON similar to:
+## 5. Verify the application connection
 
-```json
-{
-  "type": "Polygon",
-  "coordinates": [[
-    [-76.60, 39.27],
-    [-76.59, 39.27],
-    [-76.59, 39.28],
-    [-76.60, 39.28],
-    [-76.60, 39.27]
-  ]]
-}
-```
-
-The example is only sample geometry, not a surveyed or navigational boundary.
+Start DriverCalc locally and open `/supabase-test`. Select **Test Supabase connection**. The page calls `checkSupabaseConnection()` and displays the result. A successful check confirms the Data API is reachable and the current public role can read `facilities`; it does not yet test inserts, updates, or deletes. This is a temporary development utility and should be removed or restricted before production deployment.
 
 ## 6. Before production
 
@@ -76,4 +61,4 @@ The example is only sample geometry, not a surveyed or navigational boundary.
 - Verify cross-workspace reads and writes are denied.
 - Review and migrate any test data deliberately.
 
-Do not use this development schema as a production security configuration.
+Do not use this development schema or its temporary policies as a production security configuration.
