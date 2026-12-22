@@ -71,12 +71,12 @@ export async function deleteFacility(id: string) {
   for (const table of childTables) {
     const { url, key } = config();
     const response = await fetch(`${url}/rest/v1/${table}?facility_id=eq.${encodeURIComponent(id)}&select=id`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: 'count=exact', Range: '0-0' },
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
       cache: 'no-store',
     });
     if (!response.ok) throw new Error(`Could not verify facility dependencies in ${table}.`);
-    const count = Number(response.headers.get('content-range')?.split('/')[1] ?? 0);
-    if (count > 0) throw new Error(`This facility still has ${count} saved ${table === 'map_areas' ? 'areas' : 'markers'}. Reassign or remove them before deleting the facility.`);
+    const records = await response.json() as Array<{ id: string }>;
+    if (records.length > 0) throw new Error(`This facility still has saved ${table === 'map_areas' ? 'areas' : 'markers'}. Reassign or remove them before deleting the facility.`);
   }
   await request<unknown>(`facilities?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
