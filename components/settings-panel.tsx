@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import OrganizationSettings from '@/components/organization-settings';
+import ClearBrowserDataButton from '@/components/clear-browser-data';
 
 type Preferences = { accent: string; density: 'comfortable' | 'compact'; defaultView: 'operations' | 'fleet' };
 const PREFS_KEY = 'drivercalc-user-preferences';
@@ -126,6 +127,10 @@ export default function SettingsPanel() {
         <div><h2 className="font-semibold">Data & storage</h2><p className="text-sm text-muted-foreground">Operational records are stored in this browser. Preferences are stored separately.</p></div>
         <p className="text-sm">Approximate DriverCalc storage: <strong>{storageLabel}</strong></p>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={exportData} className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">Export operational data</button><label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-input px-3 text-sm hover:bg-muted">Import backup<input type="file" accept="application/json,.json" onChange={importData} className="sr-only" /></label></div>
+        <div className="space-y-2 border-t border-border pt-4">
+          <div><h3 className="text-sm font-medium">Clear browser data</h3><p className="text-xs text-muted-foreground">Remove locally stored operational records from this browser. Appearance and dashboard preferences are preserved.</p></div>
+          <ClearBrowserDataButton />
+        </div>
         <p className="text-xs text-muted-foreground">Backups include DriverCalc operational keys only. Import replaces matching records and preserves unrelated records. Keep backup files secure.</p>
       </section>
       <section className="rounded-xl border border-border bg-card p-5 shadow-sm"><h2 className="font-semibold">About DriverCalc</h2><p className="mt-2 text-sm text-muted-foreground">Port Operations · Browser-local prototype</p><a className="mt-2 inline-block text-sm text-primary underline underline-offset-4" href="https://github.com/BoogeyMan11588/drivercalc" target="_blank" rel="noreferrer">Source repository</a></section>
