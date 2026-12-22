@@ -34,7 +34,7 @@ function config() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) throw new Error('Supabase is not configured. Add the project URL and publishable key to .env.local.');
-  return { url: url.replace(/\\/$/, ''), key };
+  return { url: url.endsWith('/') ? url.slice(0, -1) : url, key };
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
