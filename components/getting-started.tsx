@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, ClipboardCheck, Settings2, Truck, Users, ReceiptText, Route, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ClipboardCheck, Settings2, Truck, Users, ReceiptText, Route, ChevronDown, ChevronUp } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 
 type SetupTask = {
@@ -104,7 +104,7 @@ export default function GettingStarted() {
             <span className="w-10 text-right text-xs font-semibold tabular-nums text-muted-foreground">{percent}%</span>
           </div>
           <div className="grid gap-2 md:grid-cols-2">
-            {tasks.map((task, index) => {
+            {tasks.map(task => {
               const Icon = task.icon;
               return (
                 <Link key={task.id} href={task.href} className="group flex min-w-0 items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:border-primary/40 hover:bg-muted/40">
