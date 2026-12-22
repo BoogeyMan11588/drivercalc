@@ -24,7 +24,7 @@ type PlaceResult = { id: string; place_name: string; center: [number, number] };
 const styles: Record<Basemap, string> = {
   street: 'mapbox://styles/mapbox/streets-v11',
   satellite: 'mapbox://styles/mapbox/satellite-v9',
-  hybrid: 'mapbox://styles/mapbox/satellite-streets-v11',
+  hybrid: 'mapbox://styles/mapbox/satellite-streets-v12',
 };
 
 function ensureBoundaryLayers(map: MapboxMap) {
@@ -59,6 +59,7 @@ const emptyForm = { name: '', formatted_address: '', description: '', latitude: 
 export function MapWorkspace() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapboxMap | null>(null);
+  const appliedBasemapRef = useRef<Basemap | null>(null);
   const facilityMarkerRef = useRef<any>(null);
   const boundaryPoints = useRef<[number, number][]>([]);
   const areaPoints = useRef<[number, number][]>([]);
@@ -126,17 +127,22 @@ export function MapWorkspace() {
     });
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     mapRef.current = map;
+    appliedBasemapRef.current = basemap;
     map.on('style.load', () => ensureBoundaryLayers(map));
     return () => {
       map.remove();
       mapRef.current = null;
+      appliedBasemapRef.current = null;
     };
   }, [token]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.setStyle(styles[basemap]);
+    if (appliedBasemapRef.current !== basemap) {
+      map.setStyle(styles[basemap]);
+      appliedBasemapRef.current = basemap;
+    }
     window.localStorage.setItem('drivercalc-map-basemap', basemap);
   }, [basemap]);
 
@@ -158,8 +164,14 @@ export function MapWorkspace() {
     const applyCategoryColors = () => {
       const areaColors = categories.filter(item => item.kind === 'area' && item.is_active).flatMap(item => [item.slug, item.color]);
       const markerColors = categories.filter(item => item.kind === 'marker' && item.is_active).flatMap(item => [item.slug, item.color]);
-      if (map.getLayer('operational-areas-fill')) map.setPaintProperty('operational-areas-fill', 'fill-color', ['case', ['get', 'selected'], '#f59e0b', ['match', ['get', 'category'], ...areaColors, '#3b82f6']]);
-      if (map.getLayer('internal-markers-circles')) map.setPaintProperty('internal-markers-circles', 'circle-color', ['case', ['get', 'selected'], '#ffffff', ['match', ['get', 'category'], ...markerColors, '#f59e0b']]);
+      const areaMatch = areaColors.length > 0
+        ? ['match', ['get', 'category'], ...areaColors, '#3b82f6']
+        : ['match', ['get', 'category'], 'general', '#3b82f6', '#3b82f6'];
+      const markerMatch = markerColors.length > 0
+        ? ['match', ['get', 'category'], ...markerColors, '#f59e0b']
+        : ['match', ['get', 'category'], 'general', '#f59e0b', '#f59e0b'];
+      if (map.getLayer('operational-areas-fill')) map.setPaintProperty('operational-areas-fill', 'fill-color', ['case', ['get', 'selected'], '#f59e0b', areaMatch]);
+      if (map.getLayer('internal-markers-circles')) map.setPaintProperty('internal-markers-circles', 'circle-color', ['case', ['get', 'selected'], '#ffffff', markerMatch]);
     };
     if (map.isStyleLoaded()) applyCategoryColors();
     map.on('style.load', applyCategoryColors);
