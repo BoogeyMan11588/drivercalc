@@ -95,3 +95,24 @@ export async function deleteMapLocation(kind: 'area' | 'marker', id: string) {
     headers: { Prefer: 'return=minimal' },
   });
 }
+
+export type MapCategory = {
+  id: string; facility_id: string; kind: 'area' | 'marker'; slug: string;
+  name: string; color: string; icon: string | null; is_active: boolean; sort_order: number;
+};
+export async function listMapCategories(facilityId: string, kind?: 'area' | 'marker') {
+  const filter = kind ? `&kind=eq.${kind}` : '';
+  return request<MapCategory[]>(`map_categories?facility_id=eq.${encodeURIComponent(facilityId)}&is_active=eq.true${filter}&select=*&order=sort_order.asc,name.asc`);
+}
+export async function saveMapCategory(input: Pick<MapCategory,'facility_id'|'kind'|'slug'|'name'|'color'|'icon'>, id?: string) {
+  const path = id ? `map_categories?id=eq.${encodeURIComponent(id)}&select=*` : 'map_categories?select=*';
+  const rows = await request<MapCategory[]>(path,{method:id?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(input)});
+  if (!rows[0]) throw new Error('Supabase did not return the saved category.');
+  return rows[0];
+}
+export async function setMapCategoryActive(id: string, is_active: boolean) {
+  await request<unknown>(`map_categories?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({is_active})});
+}
+export async function deleteMapCategory(id: string) {
+  await request<unknown>(`map_categories?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});
+}
