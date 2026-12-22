@@ -33,12 +33,12 @@ function ensureBoundaryLayers(map: MapboxMap) {
   }
   if (!map.getSource('operational-areas')) {
     map.addSource('operational-areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'operational-areas-fill', type: 'fill', source: 'operational-areas', paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.16 } });
-    map.addLayer({ id: 'operational-areas-line', type: 'line', source: 'operational-areas', paint: { 'line-color': '#3b82f6', 'line-width': 2 } });
+    map.addLayer({ id: 'operational-areas-fill', type: 'fill', source: 'operational-areas', paint: { 'fill-color': ['case', ['get', 'selected'], '#f59e0b', '#3b82f6'], 'fill-opacity': ['case', ['get', 'selected'], 0.3, 0.16] } });
+    map.addLayer({ id: 'operational-areas-line', type: 'line', source: 'operational-areas', paint: { 'line-color': ['case', ['get', 'selected'], '#d97706', '#3b82f6'], 'line-width': ['case', ['get', 'selected'], 4, 2] } });
   }
   if (!map.getSource('internal-markers')) {
     map.addSource('internal-markers', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'internal-markers-circles', type: 'circle', source: 'internal-markers', paint: { 'circle-radius': 7, 'circle-color': '#f59e0b', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
+    map.addLayer({ id: 'internal-markers-circles', type: 'circle', source: 'internal-markers', paint: { 'circle-radius': ['case', ['get', 'selected'], 11, 7], 'circle-color': ['case', ['get', 'selected'], '#ffffff', ['match', ['get', 'category'], 'gate', '#ef4444', 'office', '#8b5cf6', 'battery', '#06b6d4', 'charger', '#14b8a6', 'checkpoint', '#f97316', 'entrance', '#22c55e', 'exit', '#64748b', '#f59e0b']], 'circle-stroke-color': ['case', ['get', 'selected'], '#f59e0b', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'selected'], 4, 2] } });
   }
   if (!map.getSource('area-draft')) {
     map.addSource('area-draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -69,6 +69,7 @@ export function MapWorkspace() {
   const [locationForm, setLocationForm] = useState<{ kind: 'area' | 'marker'; name: string; category: string; notes: string; coordinates: [number, number][]; geometry?: GeoJSON.Polygon | GeoJSON.MultiPolygon | GeoJSON.Point }>({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
   const [editingLocationId, setEditingLocationId] = useState<string | undefined>();
   const [selectedId, setSelectedId] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState<{ kind: 'area' | 'marker'; id: string } | null>(null);
   const [basemap, setBasemap] = useState<Basemap>('street');
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
@@ -159,16 +160,16 @@ export function MapWorkspace() {
         ? { type: 'Feature', properties: {}, geometry: selected.boundary }
         : { type: 'FeatureCollection', features: [] });
       const areaSource = map.getSource('operational-areas') as GeoJSONSource | undefined;
-      areaSource?.setData({ type: 'FeatureCollection', features: areas.map(area => ({ type: 'Feature' as const, properties: { id: area.id, name: area.name, category: area.category }, geometry: area.geometry })) });
+      areaSource?.setData({ type: 'FeatureCollection', features: areas.map(area => ({ type: 'Feature' as const, properties: { id: area.id, name: area.name, category: area.category, selected: selectedLocation?.kind === 'area' && selectedLocation.id === area.id }, geometry: area.geometry })) });
       const markerSource = map.getSource('internal-markers') as GeoJSONSource | undefined;
-      markerSource?.setData({ type: 'FeatureCollection', features: markers.map(marker => ({ type: 'Feature' as const, properties: { id: marker.id, name: marker.name, category: marker.category }, geometry: marker.geometry })) });
+      markerSource?.setData({ type: 'FeatureCollection', features: markers.map(marker => ({ type: 'Feature' as const, properties: { id: marker.id, name: marker.name, category: marker.category, selected: selectedLocation?.kind === 'marker' && selectedLocation.id === marker.id }, geometry: marker.geometry })) });
       for (const layerId of ['facility-boundary-fill', 'facility-boundary-line']) if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', showBoundary ? 'visible' : 'none');
     };
     map.on('style.load', applyBoundary);
     if (map.isStyleLoaded()) applyBoundary();
     if (typeof window !== 'undefined') window.localStorage.setItem('drivercalc-map-last-facility', selected.id);
     return () => { map.off('style.load', applyBoundary); facilityMarkerRef.current?.remove(); facilityMarkerRef.current = null; };
-  }, [selected, token, areas, markers, showBoundary]);
+  }, [selected, token, areas, markers, showBoundary, selectedLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
