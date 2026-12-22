@@ -65,6 +65,8 @@ export function MapWorkspace() {
   const [markers, setMarkers] = useState<MapMarker[]>([]);
   const [showBoundary, setShowBoundary] = useState(true);
   const [drawingArea, setDrawingArea] = useState(false);
+  const [boundaryPointCount, setBoundaryPointCount] = useState(0);
+  const [areaPointCount, setAreaPointCount] = useState(0);
   const [placingMarker, setPlacingMarker] = useState(false);
   const [locationForm, setLocationForm] = useState<{ kind: 'area' | 'marker'; name: string; category: string; notes: string; coordinates: [number, number][]; geometry?: GeoJSON.Polygon | GeoJSON.MultiPolygon | GeoJSON.Point }>({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
   const [editingLocationId, setEditingLocationId] = useState<string | undefined>();
@@ -190,6 +192,7 @@ export function MapWorkspace() {
       }
       if (drawingArea) {
         areaPoints.current = [...areaPoints.current, [event.lngLat.lng, event.lngLat.lat]];
+        setAreaPointCount(areaPoints.current.length);
         const points = areaPoints.current;
         const source = map.getSource('area-draft') as GeoJSONSource | undefined;
         if (source && points.length >= 2) {
@@ -200,6 +203,7 @@ export function MapWorkspace() {
       }
       if (!drawing) return;
       boundaryPoints.current = [...boundaryPoints.current, [event.lngLat.lng, event.lngLat.lat]];
+      setBoundaryPointCount(boundaryPoints.current.length);
       renderDraftBoundary();
     };
     const renderDraftBoundary = () => {
@@ -286,13 +290,14 @@ export function MapWorkspace() {
     if (!selected) return toast.error('Select or create a facility first.');
     if (drawing || placingMarker) return toast.error('Finish or cancel the current map action first.');
     areaPoints.current = [];
+    setAreaPointCount(0);
     setDrawingArea(true);
     mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
     toast.message('Click around the operational area. Add at least three points.');
   };
 
   const cancelArea = () => {
-    setDrawingArea(false); areaPoints.current = [];
+    setDrawingArea(false); areaPoints.current = []; setAreaPointCount(0);
     mapRef.current?.getCanvas().style.removeProperty('cursor');
     const source = mapRef.current?.getSource('area-draft') as GeoJSONSource | undefined;
     source?.setData({ type: 'FeatureCollection', features: [] });
@@ -302,6 +307,7 @@ export function MapWorkspace() {
     if (!selected || areaPoints.current.length < 3) return toast.error('Add at least three points to outline an area.');
     setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [...areaPoints.current, areaPoints.current[0]] });
     setDrawingArea(false);
+    setAreaPointCount(0);
     mapRef.current?.getCanvas().style.removeProperty('cursor');
   };
 
@@ -359,6 +365,7 @@ export function MapWorkspace() {
     if (!selected) return toast.error('Select or create a facility first.');
     if (drawingArea || placingMarker) return toast.error('Finish or cancel the current map action first.');
     boundaryPoints.current = [];
+    setBoundaryPointCount(0);
     setDrawing(true);
     mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
     toast.message('Click around the facility perimeter. Add at least three points.');
@@ -367,6 +374,7 @@ export function MapWorkspace() {
   const cancelBoundary = () => {
     setDrawing(false);
     boundaryPoints.current = [];
+    setBoundaryPointCount(0);
     mapRef.current?.getCanvas().style.removeProperty('cursor');
     const source = mapRef.current?.getSource('facility-boundary-draft') as GeoJSONSource | undefined;
     source?.setData({ type: 'FeatureCollection', features: [] });
@@ -513,8 +521,8 @@ export function MapWorkspace() {
           </div>
           <div className="relative h-[560px] bg-muted sm:h-[680px]">
             {token ? <div ref={mapContainer} className="absolute inset-0" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground"><MapIcon className="h-12 w-12 opacity-40" /><p className="font-medium">Map preview unavailable</p><p className="max-w-sm text-sm">Configure a Mapbox public token to load the interactive map, search addresses, and draw facility boundaries.</p></div>}
-            {drawing && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{boundaryPoints.current.length} points</span><Button size="sm" onClick={() => void saveBoundary()} disabled={saving || boundaryPoints.current.length < 3}><Check /> Save boundary</Button><Button size="sm" variant="outline" onClick={cancelBoundary}><X /> Cancel</Button></div>}
-            {drawingArea && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{areaPoints.current.length} points · area</span><Button size="sm" onClick={() => void saveArea()} disabled={areaPoints.current.length < 3}><Check /> Continue</Button><Button size="sm" variant="outline" onClick={cancelArea}><X /> Cancel</Button></div>}
+            {drawing && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{boundaryPointCount} points</span><Button size="sm" onClick={() => void saveBoundary()} disabled={saving || boundaryPointCount < 3}><Check /> Save boundary</Button><Button size="sm" variant="outline" onClick={cancelBoundary}><X /> Cancel</Button></div>}
+            {drawingArea && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{areaPointCount} points · area</span><Button size="sm" onClick={() => void saveArea()} disabled={areaPointCount < 3}><Check /> Continue</Button><Button size="sm" variant="outline" onClick={cancelArea}><X /> Cancel</Button></div>}
             {placingMarker && <div className="absolute left-3 top-3 z-10 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs shadow-lg">Click map to place marker · <button className="font-semibold text-primary" onClick={() => { setPlacingMarker(false); mapRef.current?.getCanvas().style.removeProperty('cursor'); }}>Cancel</button></div>}
             {token && <div className="absolute bottom-3 right-3 z-10 max-w-[220px] rounded-lg border border-border bg-card/95 p-3 text-xs shadow-lg backdrop-blur">
               <p className="mb-2 font-semibold">Map legend</p>
