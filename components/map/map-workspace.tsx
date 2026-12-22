@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { deleteFacility, listFacilities, saveFacility, type Facility } from '@/lib/supabase/facilities';
+import { deleteMapLocation, listMapLocations, saveMapArea, saveMapMarker, type MapArea, type MapMarker } from '@/lib/supabase/map-locations';
 
 type MapboxMap = any;
 type GeoJSONSource = any;
@@ -30,6 +31,20 @@ function ensureBoundaryLayers(map: MapboxMap) {
     map.addLayer({ id: 'facility-boundary-fill', type: 'fill', source: 'facility-boundary', paint: { 'fill-color': '#00b894', 'fill-opacity': 0.12 } });
     map.addLayer({ id: 'facility-boundary-line', type: 'line', source: 'facility-boundary', paint: { 'line-color': '#00b894', 'line-width': 3, 'line-dasharray': [2, 1] } });
   }
+  if (!map.getSource('operational-areas')) {
+    map.addSource('operational-areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'operational-areas-fill', type: 'fill', source: 'operational-areas', paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.16 } });
+    map.addLayer({ id: 'operational-areas-line', type: 'line', source: 'operational-areas', paint: { 'line-color': '#3b82f6', 'line-width': 2 } });
+  }
+  if (!map.getSource('internal-markers')) {
+    map.addSource('internal-markers', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'internal-markers-circles', type: 'circle', source: 'internal-markers', paint: { 'circle-radius': 7, 'circle-color': '#f59e0b', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
+  }
+  if (!map.getSource('area-draft')) {
+    map.addSource('area-draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'area-draft-fill', type: 'fill', source: 'area-draft', paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.2 } });
+    map.addLayer({ id: 'area-draft-line', type: 'line', source: 'area-draft', paint: { 'line-color': '#3b82f6', 'line-width': 3, 'line-dasharray': [1, 1] } });
+  }
   if (!map.getSource('facility-boundary-draft')) {
     map.addSource('facility-boundary-draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'facility-boundary-draft-line', type: 'line', source: 'facility-boundary-draft', paint: { 'line-color': '#f59e0b', 'line-width': 3, 'line-dasharray': [1, 1] } });
@@ -44,7 +59,15 @@ export function MapWorkspace() {
   const mapRef = useRef<MapboxMap | null>(null);
   const facilityMarkerRef = useRef<any>(null);
   const boundaryPoints = useRef<[number, number][]>([]);
+  const areaPoints = useRef<[number, number][]>([]);
   const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [areas, setAreas] = useState<MapArea[]>([]);
+  const [markers, setMarkers] = useState<MapMarker[]>([]);
+  const [showBoundary, setShowBoundary] = useState(true);
+  const [drawingArea, setDrawingArea] = useState(false);
+  const [placingMarker, setPlacingMarker] = useState(false);
+  const [locationForm, setLocationForm] = useState<{ kind: 'area' | 'marker'; name: string; category: string; notes: string; coordinates: [number, number][]; geometry?: GeoJSON.Polygon | GeoJSON.MultiPolygon | GeoJSON.Point }>({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
+  const [editingLocationId, setEditingLocationId] = useState<string | undefined>();
   const [selectedId, setSelectedId] = useState('');
   const [basemap, setBasemap] = useState<Basemap>('street');
   const [token, setToken] = useState('');
@@ -78,6 +101,8 @@ export function MapWorkspace() {
 
   useEffect(() => {
     setToken(process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim() ?? '');
+    const storedBoundary = window.localStorage.getItem('drivercalc-map-show-boundary');
+    if (storedBoundary !== null) setShowBoundary(storedBoundary === 'true');
     const storedStyle = window.localStorage.getItem('drivercalc-map-basemap') as Basemap | null;
     if (storedStyle && styles[storedStyle]) setBasemap(storedStyle);
     void refreshFacilities();
@@ -110,6 +135,13 @@ export function MapWorkspace() {
   }, [basemap]);
 
   useEffect(() => {
+    if (!selectedId) { setAreas([]); setMarkers([]); return; }
+    let active = true;
+    void listMapLocations(selectedId).then(data => { if (active) { setAreas(data.areas); setMarkers(data.markers); } }).catch(error => toast.error(error instanceof Error ? error.message : 'Could not load facility locations.'));
+    return () => { active = false; };
+  }, [selectedId]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (!map || !selected) return;
     facilityMarkerRef.current?.remove();
@@ -126,12 +158,17 @@ export function MapWorkspace() {
       source.setData(selected.boundary
         ? { type: 'Feature', properties: {}, geometry: selected.boundary }
         : { type: 'FeatureCollection', features: [] });
+      const areaSource = map.getSource('operational-areas') as GeoJSONSource | undefined;
+      areaSource?.setData({ type: 'FeatureCollection', features: areas.map(area => ({ type: 'Feature' as const, properties: { id: area.id, name: area.name, category: area.category }, geometry: area.geometry })) });
+      const markerSource = map.getSource('internal-markers') as GeoJSONSource | undefined;
+      markerSource?.setData({ type: 'FeatureCollection', features: markers.map(marker => ({ type: 'Feature' as const, properties: { id: marker.id, name: marker.name, category: marker.category }, geometry: marker.geometry })) });
+      for (const layerId of ['facility-boundary-fill', 'facility-boundary-line']) if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', showBoundary ? 'visible' : 'none');
     };
     map.on('style.load', applyBoundary);
     if (map.isStyleLoaded()) applyBoundary();
     if (typeof window !== 'undefined') window.localStorage.setItem('drivercalc-map-last-facility', selected.id);
     return () => { map.off('style.load', applyBoundary); facilityMarkerRef.current?.remove(); facilityMarkerRef.current = null; };
-  }, [selected, token]);
+  }, [selected, token, areas, markers, showBoundary]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -142,6 +179,22 @@ export function MapWorkspace() {
         setPickingLocation(false);
         map.getCanvas().style.removeProperty('cursor');
         toast.success('Facility map position selected. Save the facility to apply it.');
+        return;
+      }
+      if (placingMarker) {
+        setLocationForm({ kind: 'marker', name: '', category: 'general', notes: '', coordinates: [[event.lngLat.lng, event.lngLat.lat]] });
+        setPlacingMarker(false);
+        map.getCanvas().style.removeProperty('cursor');
+        return;
+      }
+      if (drawingArea) {
+        areaPoints.current = [...areaPoints.current, [event.lngLat.lng, event.lngLat.lat]];
+        const points = areaPoints.current;
+        const source = map.getSource('area-draft') as GeoJSONSource | undefined;
+        if (source && points.length >= 2) {
+          const ring = points.length >= 3 ? [...points, points[0]] : points;
+          source.setData({ type: 'Feature', properties: {}, geometry: points.length >= 3 ? { type: 'Polygon', coordinates: [ring] } : { type: 'LineString', coordinates: ring } } as GeoJSON.Feature);
+        }
         return;
       }
       if (!drawing) return;
@@ -168,7 +221,7 @@ export function MapWorkspace() {
     map.on('click', onClick);
     if (map.isStyleLoaded()) ensureBoundaryLayers(map);
     return () => map.off('click', onClick);
-  }, [drawing, pickingLocation]);
+  }, [drawing, pickingLocation, drawingArea, placingMarker]);
 
   const startEditing = (facility?: Facility) => {
     setForm(facility ? {
@@ -228,8 +281,82 @@ export function MapWorkspace() {
     mapRef.current?.flyTo({ center: place.center, zoom: 15, essential: true });
   };
 
+  const beginArea = () => {
+    if (!selected) return toast.error('Select or create a facility first.');
+    if (drawing || placingMarker) return toast.error('Finish or cancel the current map action first.');
+    areaPoints.current = [];
+    setDrawingArea(true);
+    mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
+    toast.message('Click around the operational area. Add at least three points.');
+  };
+
+  const cancelArea = () => {
+    setDrawingArea(false); areaPoints.current = [];
+    mapRef.current?.getCanvas().style.removeProperty('cursor');
+    const source = mapRef.current?.getSource('area-draft') as GeoJSONSource | undefined;
+    source?.setData({ type: 'FeatureCollection', features: [] });
+  };
+
+  const saveArea = async () => {
+    if (!selected || areaPoints.current.length < 3) return toast.error('Add at least three points to outline an area.');
+    setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [...areaPoints.current, areaPoints.current[0]] });
+    setDrawingArea(false);
+    mapRef.current?.getCanvas().style.removeProperty('cursor');
+  };
+
+  const beginMarker = () => {
+    if (!selected) return toast.error('Select or create a facility first.');
+    if (drawing || drawingArea) return toast.error('Finish or cancel the current map action first.');
+    setPlacingMarker(true);
+    mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
+    toast.message('Click the map where the internal marker should be placed.');
+  };
+
+  const editLocation = (kind: 'area' | 'marker', item: MapArea | MapMarker) => {
+    let coordinates: [number, number][];
+    if (kind === 'area') {
+      const geometry = (item as MapArea).geometry;
+      const ring = geometry.type === 'Polygon' ? geometry.coordinates[0] : geometry.coordinates[0][0];
+      coordinates = ring.map(point => [point[0], point[1]] as [number, number]);
+    } else {
+      const point = (item as MapMarker).geometry.coordinates;
+      coordinates = [[point[0], point[1]] as [number, number]];
+    }
+    setEditingLocationId(item.id);
+    setLocationForm({ kind, name: item.name, category: item.category, notes: item.notes ?? '', coordinates: coordinates.map(point => [point[0], point[1]] as [number, number]), geometry: item.geometry });
+  };
+
+  const saveLocation = async () => {
+    if (!selected || !locationForm.name.trim() || !locationForm.coordinates.length) return toast.error('Enter a name and choose a map location.');
+    setSaving(true);
+    try {
+      if (locationForm.kind === 'area') {
+        await saveMapArea({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: (locationForm.geometry?.type === 'Polygon' || locationForm.geometry?.type === 'MultiPolygon') ? locationForm.geometry : { type: 'Polygon', coordinates: [locationForm.coordinates] } }, editingLocationId);
+      } else {
+        await saveMapMarker({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: locationForm.geometry?.type === 'Point' ? locationForm.geometry : { type: 'Point', coordinates: locationForm.coordinates[0] } }, editingLocationId);
+      }
+      const data = await listMapLocations(selected.id); setAreas(data.areas); setMarkers(data.markers);
+      setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
+      setEditingLocationId(undefined);
+      const source = mapRef.current?.getSource('area-draft') as GeoJSONSource | undefined;
+      source?.setData({ type: 'FeatureCollection', features: [] });
+      toast.success(locationForm.kind === 'area' ? 'Operational area saved.' : 'Internal marker saved.');
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save map location.'); }
+    finally { setSaving(false); }
+  };
+
+  const removeLocation = async (kind: 'area' | 'marker', id: string, name: string) => {
+    if (!window.confirm(`Delete ${name}? This cannot be undone.`)) return;
+    try {
+      await deleteMapLocation(kind, id);
+      if (selected) { const data = await listMapLocations(selected.id); setAreas(data.areas); setMarkers(data.markers); }
+      toast.success(kind === 'area' ? 'Area deleted.' : 'Marker deleted.');
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not delete map location.'); }
+  };
+
   const beginBoundary = () => {
     if (!selected) return toast.error('Select or create a facility first.');
+    if (drawingArea || placingMarker) return toast.error('Finish or cancel the current map action first.');
     boundaryPoints.current = [];
     setDrawing(true);
     mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair');
@@ -271,6 +398,17 @@ export function MapWorkspace() {
     }
   };
 
+  const clearBoundary = async () => {
+    if (!selected || !selected.boundary || !window.confirm('Remove the saved facility boundary?')) return;
+    setSaving(true);
+    try {
+      const saved = await saveFacility({ name: selected.name, boundary: null }, selected.id);
+      await refreshFacilities(saved.id);
+      toast.success('Facility boundary removed.');
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not remove facility boundary.'); }
+    finally { setSaving(false); }
+  };
+
   const fitFacility = () => {
     if (!selected || !mapRef.current) return;
     if (selected.boundary?.coordinates?.[0]?.length) {
@@ -292,7 +430,9 @@ export function MapWorkspace() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => startEditing()}><Plus /> Add facility</Button>
-          <Button onClick={beginBoundary} disabled={!selected || drawing}><Pencil /> Draw boundary</Button>
+          <Button onClick={beginBoundary} disabled={!selected || drawing || drawingArea || placingMarker}><Pencil /> Draw boundary</Button>
+          <Button variant="outline" onClick={beginArea} disabled={!selected || drawingArea || drawing || placingMarker}><Plus /> Add area</Button>
+          <Button variant="outline" onClick={beginMarker} disabled={!selected || placingMarker || drawing || drawingArea}><MapPinned /> Add marker</Button>
         </div>
       </div>
 
@@ -352,8 +492,16 @@ export function MapWorkspace() {
           <div className="relative h-[560px] bg-muted sm:h-[680px]">
             {token ? <div ref={mapContainer} className="absolute inset-0" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground"><MapIcon className="h-12 w-12 opacity-40" /><p className="font-medium">Map preview unavailable</p><p className="max-w-sm text-sm">Configure a Mapbox public token to load the interactive map, search addresses, and draw facility boundaries.</p></div>}
             {drawing && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{boundaryPoints.current.length} points</span><Button size="sm" onClick={() => void saveBoundary()} disabled={saving || boundaryPoints.current.length < 3}><Check /> Save boundary</Button><Button size="sm" variant="outline" onClick={cancelBoundary}><X /> Cancel</Button></div>}
+            {drawingArea && <div className="absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur"><span className="px-2 text-xs font-medium">{areaPoints.current.length} points · area</span><Button size="sm" onClick={() => void saveArea()} disabled={areaPoints.current.length < 3}><Check /> Continue</Button><Button size="sm" variant="outline" onClick={cancelArea}><X /> Cancel</Button></div>}
+            {placingMarker && <div className="absolute left-3 top-3 z-10 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs shadow-lg">Click map to place marker · <button className="font-semibold text-primary" onClick={() => { setPlacingMarker(false); mapRef.current?.getCanvas().style.removeProperty('cursor'); }}>Cancel</button></div>}
+            {selected && !drawing && !drawingArea && <div className="absolute right-3 top-3 z-10 flex gap-2"><Button size="sm" variant="secondary" onClick={() => setShowBoundary(value => { window.localStorage.setItem('drivercalc-map-show-boundary', String(!value)); return !value; })}>{showBoundary ? 'Hide facility boundary' : 'Show facility boundary'}</Button>{selected.boundary && <Button size="sm" variant="secondary" onClick={() => void clearBoundary()} disabled={saving}>Remove boundary</Button>}</div>}
             {selected && !drawing && <div className="absolute bottom-3 left-3 z-10 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={fitFacility}><Crosshair /> Fit facility</Button><Button size="sm" variant="secondary" onClick={beginBoundary}><Pencil /> {selected.boundary ? 'Redraw boundary' : 'Draw boundary'}</Button></div>}
           </div>
+          {selected && <div className="grid gap-3 border-t border-border p-4 md:grid-cols-2">
+            <section><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Operational areas</h3><span className="text-xs text-muted-foreground">{areas.length}</span></div>{areas.length === 0 ? <p className="text-sm text-muted-foreground">No operational areas defined.</p> : <div className="space-y-2">{areas.map(area => <div key={area.id} className="flex items-start justify-between gap-2 rounded-lg border border-border p-3"><div className="min-w-0"><p className="text-sm font-medium">{area.name}</p><p className="text-xs capitalize text-muted-foreground">{area.category}{area.notes ? ` · ${area.notes}` : ''}</p></div><div className="flex shrink-0 gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Edit ${area.name}`} onClick={() => editLocation('area', area)}><Pencil /></Button><Button size="icon-sm" variant="ghost" aria-label={`Delete ${area.name}`} onClick={() => void removeLocation('area', area.id, area.name)}><Trash2 /></Button></div></div>)}</div>}</section>
+            <section><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Internal markers</h3><span className="text-xs text-muted-foreground">{markers.length}</span></div>{markers.length === 0 ? <p className="text-sm text-muted-foreground">No internal markers defined.</p> : <div className="space-y-2">{markers.map(marker => <div key={marker.id} className="flex items-start justify-between gap-2 rounded-lg border border-border p-3"><div className="min-w-0"><p className="text-sm font-medium">{marker.name}</p><p className="text-xs capitalize text-muted-foreground">{marker.category}{marker.notes ? ` · ${marker.notes}` : ''}</p></div><div className="flex shrink-0 gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Edit ${marker.name}`} onClick={() => editLocation('marker', marker)}><Pencil /></Button><Button size="icon-sm" variant="ghost" aria-label={`Delete ${marker.name}`} onClick={() => void removeLocation('marker', marker.id, marker.name)}><Trash2 /></Button></div></div>)}</div>}</section>
+          </div>}
+          {locationForm.coordinates.length > 0 && <div className="border-t border-border bg-card p-4"><h3 className="font-semibold">{editingLocationId ? 'Edit' : 'New'} {locationForm.kind === 'area' ? 'operational area' : 'internal marker'}</h3><div className="mt-3 grid gap-3 md:grid-cols-2"><label className="space-y-1 text-xs font-medium">Name<Input value={locationForm.name} onChange={event => setLocationForm(current => ({ ...current, name: event.target.value }))} placeholder={locationForm.kind === 'area' ? 'e.g. Vehicle staging' : 'e.g. Battery station'} /></label><label className="space-y-1 text-xs font-medium">Category<select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={locationForm.category} onChange={event => setLocationForm(current => ({ ...current, category: event.target.value }))}>{(locationForm.kind === 'area' ? ['general', 'staging', 'parking', 'storage', 'loading', 'restricted', 'maintenance'] : ['general', 'gate', 'office', 'battery', 'charger', 'checkpoint', 'entrance', 'exit']).map(category => <option key={category} value={category}>{category.replace(/_/g, ' ')}</option>)}</select></label><label className="space-y-1 text-xs font-medium md:col-span-2">Description / notes<Textarea rows={2} value={locationForm.notes} onChange={event => setLocationForm(current => ({ ...current, notes: event.target.value }))} placeholder="Optional details for staff" /></label></div><div className="mt-3 flex justify-end gap-2"><Button variant="outline" onClick={() => { setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] }); setEditingLocationId(undefined); }}>Cancel</Button><Button onClick={() => void saveLocation()} loading={saving}>Save location</Button></div></div>}
           {showFacilityForm && <div className="border-t border-border bg-card p-4">
             <div className="mb-3 flex items-center justify-between"><div><h3 className="font-semibold">{editing ? 'Edit facility' : 'New facility'}</h3><p className="text-xs text-muted-foreground">Facility address and map position can be adjusted later.</p></div><Button size="icon-sm" variant="ghost" onClick={() => setShowFacilityForm(false)} aria-label="Close facility form"><X /></Button></div>
             <div className="grid gap-3 md:grid-cols-2">
