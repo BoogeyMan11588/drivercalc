@@ -27,6 +27,7 @@ export default function SettingsPanel() {
   const [storageBytes, setStorageBytes] = useState(0);
   const [storageItems, setStorageItems] = useState(0);
   const [weatherConfigured, setWeatherConfigured] = useState(false);
+  const [weatherLocationLabel, setWeatherLocationLabel] = useState('');
 
   useEffect(() => {
     try {
@@ -35,7 +36,9 @@ export default function SettingsPanel() {
     } catch { /* Use defaults if saved preferences are malformed. */ }
     setLoaded(true);
     refreshStorageUsage();
-    setWeatherConfigured(Boolean(localStorage.getItem(WEATHER_KEY)));
+    const savedWeather = localStorage.getItem(WEATHER_KEY);
+    setWeatherConfigured(Boolean(savedWeather));
+    try { setWeatherLocationLabel(savedWeather ? (JSON.parse(savedWeather) as { label?: string }).label ?? 'Configured' : ''); } catch { setWeatherLocationLabel(savedWeather ? 'Configured' : ''); }
     const handleStorageChange = () => refreshStorageUsage();
     window.addEventListener('focus', handleStorageChange);
     window.addEventListener('storage', handleStorageChange);
@@ -43,7 +46,7 @@ export default function SettingsPanel() {
       window.removeEventListener('focus', handleStorageChange);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, []);
+  }, [refreshStorageUsage]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -117,6 +120,7 @@ export default function SettingsPanel() {
     if (!window.confirm('Remove the saved weather location from this browser?')) return;
     localStorage.removeItem(WEATHER_KEY);
     setWeatherConfigured(false);
+    setWeatherLocationLabel('');
     refreshStorageUsage();
     toast.success('Saved weather location removed. Reload to choose another location.');
   }
@@ -138,7 +142,7 @@ export default function SettingsPanel() {
       <OrganizationSettings />
       <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
         <div><h2 className="font-semibold">Weather</h2><p className="text-sm text-muted-foreground">Manage the saved weather location.</p></div>
-        <p className="text-sm text-muted-foreground">Saved location: {weatherConfigured ? (() => { try { const saved = JSON.parse(localStorage.getItem(WEATHER_KEY) ?? '{}') as { label?: string }; return saved.label || 'Configured'; } catch { return 'Configured'; } })() : 'Not configured'}</p>
+        <p className="text-sm text-muted-foreground">Saved location: {weatherConfigured ? weatherLocationLabel || 'Configured' : 'Not configured'}</p>
         <button type="button" onClick={clearWeatherLocation} className="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted">Reset saved weather location</button>
       </section>
       <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
