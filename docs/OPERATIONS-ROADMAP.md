@@ -69,6 +69,15 @@ The first weather integration uses Open-Meteo:
 - Verify icon files, app name, theme color, scope and start URL.
 - Treat service-worker caching and update behavior as separate work; a manifest alone does not provide offline support or automatic updates.
 
+### Phase 7 — Self-hosting and deployment
+- Review [DEPLOYMENT-READINESS.md](./DEPLOYMENT-READINESS.md) before the first host deployment.
+- Use the MINISFORUM NAB6 Lite as the planned primary host with Windows 11 Pro, Docker Desktop and WSL2.
+- First deploy the existing static-export image as an isolated Tailscale network test; keep its published port bound to loopback and expose it only through Tailscale Serve.
+- Verify container health, browser rendering, /network-test, Tailscale access from a second device, and the work-network path.
+- The current static Nginx image is only a temporary test deployment. Replace it with a supported Next.js server runtime before implementing Clerk sessions, server routes, or server-side Supabase access.
+- Add Compose orchestration, persistent database services only when needed, backups, health monitoring, and update/rollback procedures in reviewed steps.
+- Do not treat a successful GitHub Pages deployment as proof that Docker or the self-hosted environment works.
+
 ## Design principles
 
 - Keep calculations independent from React components.
