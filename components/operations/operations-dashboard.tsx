@@ -486,7 +486,7 @@ export default function OperationsDashboard() {
               const options = availableForJob(job);
               return (
                 <article key={job.id} className="space-y-3 p-4">
-                  <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_170px_minmax(0,auto)] xl:items-center">
+                  <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_170px_minmax(0,auto)] lg:items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">{job.reference}</h3>
@@ -503,7 +503,7 @@ export default function OperationsDashboard() {
                         {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </div>
-                    <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
                       <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
                         <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
                       </button>
