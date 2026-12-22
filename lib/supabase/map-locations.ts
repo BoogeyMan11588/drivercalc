@@ -100,9 +100,10 @@ export type MapCategory = {
   id: string; facility_id: string; kind: 'area' | 'marker'; slug: string;
   name: string; color: string; icon: string | null; is_active: boolean; sort_order: number;
 };
-export async function listMapCategories(facilityId: string, kind?: 'area' | 'marker') {
+export async function listMapCategories(facilityId: string, kind?: 'area' | 'marker', includeInactive = false) {
   const filter = kind ? `&kind=eq.${kind}` : '';
-  return request<MapCategory[]>(`map_categories?facility_id=eq.${encodeURIComponent(facilityId)}&is_active=eq.true${filter}&select=*&order=sort_order.asc,name.asc`);
+  const activeFilter = includeInactive ? '' : '&is_active=eq.true';
+  return request<MapCategory[]>(`map_categories?facility_id=eq.${encodeURIComponent(facilityId)}${activeFilter}${filter}&select=*&order=sort_order.asc,name.asc`);
 }
 export async function saveMapCategory(input: Pick<MapCategory,'facility_id'|'kind'|'slug'|'name'|'color'|'icon'>, id?: string) {
   const path = id ? `map_categories?id=eq.${encodeURIComponent(id)}&select=*` : 'map_categories?select=*';
