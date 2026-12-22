@@ -18,8 +18,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import dynamic from 'next/dynamic';
-import { ThemeToggle } from '@/components/theme-toggle';
-import ClearBrowserDataButton from '@/components/clear-browser-data';
 import NextLink from 'next/link';
 
 const CompletionChart = dynamic(() => import('@/components/completion-chart'), {
@@ -354,32 +352,17 @@ export default function DriverCalculator() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="no-print sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-lg bg-primary p-2">
-              <Truck className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="font-display text-lg font-bold tracking-tight">Driver Calculator</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">Fleet logistics planning tool</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="gap-1.5">
-              <NextLink href="/">
-                <LayoutDashboard className="h-4 w-4" />
-                <span>Ops Center</span>
-              </NextLink>
-            </Button>
-            <ClearBrowserDataButton />
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+      {/* Calculator page actions; global app navigation owns the page title and theme controls. */}
+      <div className="no-print mx-auto flex max-w-[1200px] justify-end px-4 pt-4 sm:px-6">
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <NextLink href="/">
+            <LayoutDashboard className="h-4 w-4" />
+            <span>Ops Center</span>
+          </NextLink>
+        </Button>
+      </div>
 
-      <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 space-y-8">
+      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 space-y-8">
         {/* Hero */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
