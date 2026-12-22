@@ -142,7 +142,22 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       }
     >
       <UpdateAvailableBanner />
-      {children}
+      <div className="pb-16 lg:pb-0">{children}</div>
+      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-lg backdrop-blur-md lg:hidden">
+        {[
+          { label: 'Overview', href: '/', icon: LayoutDashboard },
+          { label: 'Fleet', href: '/fleet', icon: Truck },
+          { label: 'Schedule', href: '/schedule', icon: CalendarDays },
+          { label: 'Invoices', href: '/invoices', icon: FileText },
+        ].map(item => {
+          const active = item.href === '/' ? pathname === '/' : pathname === item.href || pathname.startsWith(item.href + '/')
+          const Icon = item.icon
+          return <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-md text-[10px] font-medium transition-colors ${active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
+            <Icon className="h-[18px] w-[18px]" />
+            <span>{item.label}</span>
+          </Link>
+        })}
+      </nav>
     </AppShell>
   )
 }
