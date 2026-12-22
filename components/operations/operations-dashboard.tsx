@@ -486,7 +486,7 @@ export default function OperationsDashboard() {
               const options = availableForJob(job);
               return (
                 <article key={job.id} className="space-y-3 p-4">
-                  <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_170px_340px] lg:items-center">
+                  <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_170px_360px] lg:items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">{job.reference}</h3>
