@@ -34,8 +34,8 @@ export default function MapCategoryManager() {
   const [color,setColor]=useState('#3b82f6');
   const [busy,setBusy]=useState(false);
   const slug=useMemo(()=>name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40),[name]);
-  async function refresh(id=facilityId) { if(!id)return; setCategories(await listMapCategories(id)); }
-  useEffect(()=>{ void listFacilities().then(rows=>{setFacilities(rows);const id=rows[0]?.id??'';setFacilityId(id);if(id)void listMapCategories(id).then(setCategories).catch(e=>toast.error(e.message));}).catch(e=>toast.error(e.message)); },[]);
+  async function refresh(id=facilityId) { if(!id)return; setCategories(await listMapCategories(id, undefined, true)); }
+  useEffect(()=>{ void listFacilities().then(rows=>{setFacilities(rows);const id=rows[0]?.id??'';setFacilityId(id);if(id)void listMapCategories(id, undefined, true).then(setCategories).catch(e=>toast.error(e.message));}).catch(e=>toast.error(e.message)); },[]);
   async function add() {
     if(!facilityId||!name.trim()||!slug)return;
     setBusy(true);
