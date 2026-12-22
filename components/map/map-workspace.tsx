@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { deleteFacility, listFacilities, saveFacility, type Facility } from '@/lib/supabase/facilities';
-import { deleteMapLocation, listMapLocations, saveMapArea, saveMapMarker, type MapArea, type MapMarker } from '@/lib/supabase/map-locations';
+import { deleteMapLocation, listMapLocations, listMapCategories, saveMapArea, saveMapMarker, type MapArea, type MapMarker, type MapCategory } from '@/lib/supabase/map-locations';
 
 type MapboxMap = any;
 type GeoJSONSource = any;
@@ -63,6 +63,7 @@ export function MapWorkspace() {
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [areas, setAreas] = useState<MapArea[]>([]);
   const [markers, setMarkers] = useState<MapMarker[]>([]);
+  const [categories, setCategories] = useState<MapCategory[]>([]);
   const [showBoundary, setShowBoundary] = useState(true);
   const [drawingArea, setDrawingArea] = useState(false);
   const [boundaryPointCount, setBoundaryPointCount] = useState(0);
@@ -138,11 +139,30 @@ export function MapWorkspace() {
   }, [basemap]);
 
   useEffect(() => {
+    if (!selectedId) { setCategories([]); return; }
+    void listMapCategories(selectedId).then(setCategories).catch(error => toast.error(error instanceof Error ? error.message : 'Could not load map categories.'));
+  }, [selectedId]);
+
+  useEffect(() => {
     if (!selectedId) { setAreas([]); setMarkers([]); return; }
     let active = true;
     void listMapLocations(selectedId).then(data => { if (active) { setAreas(data.areas); setMarkers(data.markers); } }).catch(error => toast.error(error instanceof Error ? error.message : 'Could not load facility locations.'));
     return () => { active = false; };
   }, [selectedId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const applyCategoryColors = () => {
+      const areaColors = categories.filter(item => item.kind === 'area' && item.is_active).flatMap(item => [item.slug, item.color]);
+      const markerColors = categories.filter(item => item.kind === 'marker' && item.is_active).flatMap(item => [item.slug, item.color]);
+      if (map.getLayer('operational-areas-fill')) map.setPaintProperty('operational-areas-fill', 'fill-color', ['case', ['get', 'selected'], '#f59e0b', ['match', ['get', 'category'], ...areaColors, '#3b82f6']]);
+      if (map.getLayer('internal-markers-circles')) map.setPaintProperty('internal-markers-circles', 'circle-color', ['case', ['get', 'selected'], '#ffffff', ['match', ['get', 'category'], ...markerColors, '#f59e0b']]);
+    };
+    if (map.isStyleLoaded()) applyCategoryColors();
+    map.on('style.load', applyCategoryColors);
+    return () => map.off('style.load', applyCategoryColors);
+  }, [categories, token]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -342,7 +362,16 @@ export function MapWorkspace() {
       } else {
         await saveMapMarker({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: locationForm.geometry?.type === 'Point' ? locationForm.geometry : { type: 'Point', coordinates: locationForm.coordinates[0] } }, editingLocationId);
       }
-      const data = await listMapLocations(selected.id); setAreas(data.areas); setMarkers(data.markers);
+      const data = await listMapLocations(selected.id);
+      setAreas(data.areas); setMarkers(data.markers);
+      const map = mapRef.current;
+      if (map?.isStyleLoaded()) {
+        const areaSource = map.getSource('operational-areas') as GeoJSONSource | undefined;
+        areaSource?.setData({ type: 'FeatureCollection', features: data.areas.map(area => ({ type: 'Feature' as const, properties: { id: area.id, name: area.name, category: area.category, selected: selectedLocation?.kind === 'area' && selectedLocation.id === area.id }, geometry: area.geometry })) });
+        const markerSource = map.getSource('internal-markers') as GeoJSONSource | undefined;
+        markerSource?.setData({ type: 'FeatureCollection', features: data.markers.map(marker => ({ type: 'Feature' as const, properties: { id: marker.id, name: marker.name, category: marker.category, selected: selectedLocation?.kind === 'marker' && selectedLocation.id === marker.id }, geometry: marker.geometry })) });
+        map.triggerRepaint();
+      }
       setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
       setEditingLocationId(undefined);
       const source = mapRef.current?.getSource('area-draft') as GeoJSONSource | undefined;
@@ -540,10 +569,10 @@ export function MapWorkspace() {
             {selected && !drawing && <div className="absolute bottom-3 left-3 z-10 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={fitFacility}><Crosshair /> Fit facility</Button><Button size="sm" variant="secondary" onClick={beginBoundary}><Pencil /> {selected.boundary ? 'Redraw boundary' : 'Draw boundary'}</Button></div>}
           </div>
           {selected && <div className="grid gap-3 border-t border-border p-4 md:grid-cols-2">
-            <section><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Operational areas</h3><span className="text-xs text-muted-foreground">{areas.length}</span></div>{areas.length === 0 ? <p className="text-sm text-muted-foreground">No operational areas defined.</p> : <div className="space-y-2">{areas.map(area => <div key={area.id} className="flex items-start justify-between gap-2 rounded-lg border border-border p-3"><button type="button" onClick={() => focusLocation('area', area)} className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><p className={`text-sm font-medium ${selectedLocation?.kind === 'area' && selectedLocation.id === area.id ? 'text-amber-600' : ''}`}>{area.name}</p><p className="text-xs capitalize text-muted-foreground">{area.category}{area.notes ? ` · ${area.notes}` : ''}</p></button><div className="flex shrink-0 gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Edit ${area.name}`} onClick={() => editLocation('area', area)}><Pencil /></Button><Button size="icon-sm" variant="ghost" aria-label={`Delete ${area.name}`} onClick={() => void removeLocation('area', area.id, area.name)}><Trash2 /></Button></div></div>)}</div>}</section>
+            <section><div className="mb-2 flex items-center justify-between"><div className="flex items-center justify-between"><h3 className="font-semibold">Operational areas</h3><a href="/map/categories" className="text-xs font-medium text-primary hover:underline">Manage categories</a></div><span className="text-xs text-muted-foreground">{areas.length}</span></div>{areas.length === 0 ? <p className="text-sm text-muted-foreground">No operational areas defined.</p> : <div className="space-y-2">{areas.map(area => <div key={area.id} className="flex items-start justify-between gap-2 rounded-lg border border-border p-3"><button type="button" onClick={() => focusLocation('area', area)} className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><p className={`text-sm font-medium ${selectedLocation?.kind === 'area' && selectedLocation.id === area.id ? 'text-amber-600' : ''}`}>{area.name}</p><p className="text-xs capitalize text-muted-foreground">{area.category}{area.notes ? ` · ${area.notes}` : ''}</p></button><div className="flex shrink-0 gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Edit ${area.name}`} onClick={() => editLocation('area', area)}><Pencil /></Button><Button size="icon-sm" variant="ghost" aria-label={`Delete ${area.name}`} onClick={() => void removeLocation('area', area.id, area.name)}><Trash2 /></Button></div></div>)}</div>}</section>
             <section><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Internal markers</h3><span className="text-xs text-muted-foreground">{markers.length}</span></div>{markers.length === 0 ? <p className="text-sm text-muted-foreground">No internal markers defined.</p> : <div className="space-y-2">{markers.map(marker => <div key={marker.id} className="flex items-start justify-between gap-2 rounded-lg border border-border p-3"><button type="button" onClick={() => focusLocation('marker', marker)} className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><p className={`text-sm font-medium ${selectedLocation?.kind === 'marker' && selectedLocation.id === marker.id ? 'text-amber-600' : ''}`}>{marker.name}</p><p className="text-xs capitalize text-muted-foreground">{marker.category}{marker.notes ? ` · ${marker.notes}` : ''}</p></button><div className="flex shrink-0 gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Edit ${marker.name}`} onClick={() => editLocation('marker', marker)}><Pencil /></Button><Button size="icon-sm" variant="ghost" aria-label={`Delete ${marker.name}`} onClick={() => void removeLocation('marker', marker.id, marker.name)}><Trash2 /></Button></div></div>)}</div>}</section>
           </div>}
-          {locationForm.coordinates.length > 0 && <div className="border-t border-border bg-card p-4"><h3 className="font-semibold">{editingLocationId ? 'Edit' : 'New'} {locationForm.kind === 'area' ? 'operational area' : 'internal marker'}</h3><div className="mt-3 grid gap-3 md:grid-cols-2"><label className="space-y-1 text-xs font-medium">Name<Input value={locationForm.name} onChange={event => setLocationForm(current => ({ ...current, name: event.target.value }))} placeholder={locationForm.kind === 'area' ? 'e.g. Vehicle staging' : 'e.g. Battery station'} /></label><label className="space-y-1 text-xs font-medium">Category<select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={locationForm.category} onChange={event => setLocationForm(current => ({ ...current, category: event.target.value }))}>{(locationForm.kind === 'area' ? ['general', 'staging', 'parking', 'storage', 'loading', 'restricted', 'maintenance'] : ['general', 'gate', 'office', 'battery', 'charger', 'checkpoint', 'entrance', 'exit']).map(category => <option key={category} value={category}>{category.replace(/_/g, ' ')}</option>)}</select></label><label className="space-y-1 text-xs font-medium md:col-span-2">Description / notes<Textarea rows={2} value={locationForm.notes} onChange={event => setLocationForm(current => ({ ...current, notes: event.target.value }))} placeholder="Optional details for staff" /></label></div><div className="mt-3 flex justify-end gap-2"><Button variant="outline" onClick={() => { setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] }); setEditingLocationId(undefined); }}>Cancel</Button><Button onClick={() => void saveLocation()} loading={saving}>Save location</Button></div></div>}
+          {locationForm.coordinates.length > 0 && <div className="border-t border-border bg-card p-4"><h3 className="font-semibold">{editingLocationId ? 'Edit' : 'New'} {locationForm.kind === 'area' ? 'operational area' : 'internal marker'}</h3><div className="mt-3 grid gap-3 md:grid-cols-2"><label className="space-y-1 text-xs font-medium">Name<Input value={locationForm.name} onChange={event => setLocationForm(current => ({ ...current, name: event.target.value }))} placeholder={locationForm.kind === 'area' ? 'e.g. Vehicle staging' : 'e.g. Battery station'} /></label><label className="space-y-1 text-xs font-medium">Category<select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={locationForm.category} onChange={event => setLocationForm(current => ({ ...current, category: event.target.value }))}>{categories.filter(category => category.kind === locationForm.kind).map(category => <option key={category.slug} value={category.slug}>{category.name}</option>)}</select></label><label className="space-y-1 text-xs font-medium md:col-span-2">Description / notes<Textarea rows={2} value={locationForm.notes} onChange={event => setLocationForm(current => ({ ...current, notes: event.target.value }))} placeholder="Optional details for staff" /></label></div><div className="mt-3 flex justify-end gap-2"><Button variant="outline" onClick={() => { setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] }); setEditingLocationId(undefined); }}>Cancel</Button><Button onClick={() => void saveLocation()} loading={saving}>Save location</Button></div></div>}
           {showFacilityForm && <div className="border-t border-border bg-card p-4">
             <div className="mb-3 flex items-center justify-between"><div><h3 className="font-semibold">{editing ? 'Edit facility' : 'New facility'}</h3><p className="text-xs text-muted-foreground">Facility address and map position can be adjusted later.</p></div><Button size="icon-sm" variant="ghost" onClick={() => setShowFacilityForm(false)} aria-label="Close facility form"><X /></Button></div>
             <div className="grid gap-3 md:grid-cols-2">
