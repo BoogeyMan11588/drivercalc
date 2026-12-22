@@ -91,7 +91,7 @@ export function MapWorkspace() {
       zoom: 1.5,
       attributionControl: true,
     });
-    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     mapRef.current = map;
     map.on('style.load', () => ensureBoundaryLayers(map));
     return () => {
@@ -129,7 +129,7 @@ export function MapWorkspace() {
     if (map.isStyleLoaded()) applyBoundary();
     if (typeof window !== 'undefined') window.localStorage.setItem('drivercalc-map-last-facility', selected.id);
     return () => { map.off('style.load', applyBoundary); facilityMarkerRef.current?.remove(); facilityMarkerRef.current = null; };
-  }, [selected]);
+  }, [selected, token]);
 
   useEffect(() => {
     const map = mapRef.current;
