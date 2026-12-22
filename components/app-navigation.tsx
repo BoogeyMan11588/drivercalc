@@ -11,6 +11,7 @@ import {
   Clock3,
   FileText,
   LayoutDashboard,
+  Map as MapIcon,
   Settings,
   Users,
   type LucideIcon,
@@ -29,6 +30,7 @@ const groups: NavGroup[] = [
     items: [
       { label: 'Operations overview', href: '/', icon: LayoutDashboard },
       { label: 'Movement calculator', href: '/calculator', icon: CarFront },
+      { label: 'Facility map', href: '/map', icon: MapIcon },
     ],
   },
   {
