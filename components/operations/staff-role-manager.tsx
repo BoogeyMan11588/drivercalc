@@ -126,7 +126,7 @@ export default function StaffRoleManager() {
                     <span className="min-w-0 flex-1 text-sm font-medium">{role.name}</span>
                     <span className="text-xs text-muted-foreground">{role.id === 'driver' || role.id === 'lead' ? 'System role' : role.active ? 'Active' : 'Inactive'}</span>
                     <button onClick={() => { setEditingId(role.id); setEditingName(role.name); }} className="rounded-md border border-input p-2" aria-label={'Rename ' + role.name}><Pencil className="h-4 w-4" /></button>
-                    <button onClick={() => setRoles(current => current.map(item => item.id === role.id ? { ...item, active: !item.active } : item))} className="rounded-md border border-input p-2" aria-label={role.active ? 'Deactivate ' + role.name : 'Reactivate ' + role.name}><Power className="h-4 w-4" /></button>
+                    <button onClick={() => setRoles(current => current.map(item => item.id === role.id ? { ...item, active: !item.active } : item))} disabled={role.id === 'driver' || role.id === 'lead'} title={role.id === 'driver' || role.id === 'lead' ? 'Required system qualification' : role.active ? 'Deactivate ' + role.name : 'Reactivate ' + role.name} className="rounded-md border border-input p-2 disabled:cursor-not-allowed disabled:opacity-40" aria-label={role.active ? 'Deactivate ' + role.name : 'Reactivate ' + role.name}><Power className="h-4 w-4" /></button>
                     <button
                       onClick={() => deleteRole(role)}
                       disabled={role.id === 'driver' || role.id === 'lead'}
