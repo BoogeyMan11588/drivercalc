@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import OrganizationSettings from '@/components/organization-settings';
@@ -25,6 +25,7 @@ export default function SettingsPanel() {
   const [preferences, setPreferences] = useState<Preferences>(DEFAULTS);
   const [loaded, setLoaded] = useState(false);
   const [storageBytes, setStorageBytes] = useState(0);
+  const [storageItems, setStorageItems] = useState(0);
   const [weatherConfigured, setWeatherConfigured] = useState(false);
 
   useEffect(() => {
@@ -33,13 +34,15 @@ export default function SettingsPanel() {
       if (saved) setPreferences({ ...DEFAULTS, ...JSON.parse(saved) });
     } catch { /* Use defaults if saved preferences are malformed. */ }
     setLoaded(true);
-    let bytes = 0;
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (key?.startsWith('drivercalc-')) bytes += (key.length + (localStorage.getItem(key)?.length ?? 0)) * 2;
-    }
-    setStorageBytes(bytes);
+    refreshStorageUsage();
     setWeatherConfigured(Boolean(localStorage.getItem(WEATHER_KEY)));
+    const handleStorageChange = () => refreshStorageUsage();
+    window.addEventListener('focus', handleStorageChange);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('focus', handleStorageChange);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -47,6 +50,20 @@ export default function SettingsPanel() {
     applyPreferences(preferences);
     localStorage.setItem(PREFS_KEY, JSON.stringify(preferences));
   }, [preferences, loaded]);
+
+  const refreshStorageUsage = useCallback(() => {
+    let bytes = 0;
+    let items = 0;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('drivercalc-')) {
+        bytes += (key.length + (localStorage.getItem(key)?.length ?? 0)) * 2;
+        items += 1;
+      }
+    }
+    setStorageBytes(bytes);
+    setStorageItems(items);
+  }, []);
 
   const storageLabel = useMemo(() => storageBytes < 1024 * 1024
     ? `${(storageBytes / 1024).toFixed(1)} KB`
@@ -100,6 +117,7 @@ export default function SettingsPanel() {
     if (!window.confirm('Remove the saved weather location from this browser?')) return;
     localStorage.removeItem(WEATHER_KEY);
     setWeatherConfigured(false);
+    refreshStorageUsage();
     toast.success('Saved weather location removed. Reload to choose another location.');
   }
 
@@ -115,17 +133,17 @@ export default function SettingsPanel() {
       <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
         <div><h2 className="font-semibold">Operations</h2><p className="text-sm text-muted-foreground">Choose a preferred starting area.</p></div>
         <Field label="Default dashboard"><select value={preferences.defaultView} onChange={event => update('defaultView', event.target.value as Preferences['defaultView'])} className={fieldClass}><option value="operations">Operations overview</option><option value="fleet">Fleet & staffing</option></select></Field>
-        <p className="text-xs text-muted-foreground">Saved as a preference; automatic routing to the selected page is not enabled yet.</p>
+        <p className="text-xs text-muted-foreground">When you open DriverCalc at its root address, it will take you to this selected dashboard.</p>
       </section>
       <OrganizationSettings />
       <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
         <div><h2 className="font-semibold">Weather</h2><p className="text-sm text-muted-foreground">Manage the saved weather location.</p></div>
-        <p className="text-sm text-muted-foreground">Saved location: {weatherConfigured ? 'Configured' : 'Not configured'}</p>
+        <p className="text-sm text-muted-foreground">Saved location: {weatherConfigured ? (() => { try { const saved = JSON.parse(localStorage.getItem(WEATHER_KEY) ?? '{}') as { label?: string }; return saved.label || 'Configured'; } catch { return 'Configured'; } })() : 'Not configured'}</p>
         <button type="button" onClick={clearWeatherLocation} className="h-9 rounded-md border border-input px-3 text-sm hover:bg-muted">Reset saved weather location</button>
       </section>
       <section className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm">
         <div><h2 className="font-semibold">Data & storage</h2><p className="text-sm text-muted-foreground">Operational records are stored in this browser. Preferences are stored separately.</p></div>
-        <p className="text-sm">Approximate DriverCalc storage: <strong>{storageLabel}</strong></p>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm">Approximate DriverCalc storage: <strong>{storageLabel}</strong> <span className="text-muted-foreground">· {storageItems} stored items</span></p><button type="button" onClick={refreshStorageUsage} className="text-xs font-medium text-primary underline-offset-4 hover:underline">Refresh estimate</button></div>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={exportData} className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">Export operational data</button><label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-input px-3 text-sm hover:bg-muted">Import backup<input type="file" accept="application/json,.json" onChange={importData} className="sr-only" /></label></div>
         <div className="space-y-2 border-t border-border pt-4">
           <div><h3 className="text-sm font-medium">Clear browser data</h3><p className="text-xs text-muted-foreground">Remove locally stored operational records from this browser. Appearance and dashboard preferences are preserved.</p></div>
