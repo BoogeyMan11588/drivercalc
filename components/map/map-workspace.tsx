@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import mapboxgl, { type Map as MapboxMap, type GeoJSONSource } from 'mapbox-gl';
 import { toast } from 'sonner';
 import {
-  Building2, Check, ChevronDown, Crosshair, Layers3, Map as MapIcon,
+  Building2, Check, Crosshair, Map as MapIcon,
   MapPinned, Pencil, Plus, Search, Star, Trash2, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,19 @@ const styles: Record<Basemap, string> = {
   hybrid: 'mapbox://styles/mapbox/satellite-streets-v11',
 };
 
+function ensureBoundaryLayers(map: MapboxMap) {
+  if (!map.getSource('facility-boundary')) {
+    map.addSource('facility-boundary', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'facility-boundary-fill', type: 'fill', source: 'facility-boundary', paint: { 'fill-color': '#00b894', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'facility-boundary-line', type: 'line', source: 'facility-boundary', paint: { 'line-color': '#00b894', 'line-width': 3, 'line-dasharray': [2, 1] } });
+  }
+  if (!map.getSource('facility-boundary-draft')) {
+    map.addSource('facility-boundary-draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'facility-boundary-draft-line', type: 'line', source: 'facility-boundary-draft', paint: { 'line-color': '#f59e0b', 'line-width': 3, 'line-dasharray': [1, 1] } });
+    map.addLayer({ id: 'facility-boundary-draft-fill', type: 'fill', source: 'facility-boundary-draft', paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.15 } });
+  }
+}
+
 const emptyForm = { name: '', formatted_address: '', description: '', latitude: null as number | null, longitude: null as number | null, external_place_id: null as string | null };
 
 export function MapWorkspace() {
@@ -36,6 +49,7 @@ export function MapWorkspace() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  const [pickingLocation, setPickingLocation] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<PlaceResult[]>([]);
@@ -78,21 +92,7 @@ export function MapWorkspace() {
     });
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
     mapRef.current = map;
-    map.on('load', () => {
-      map.addSource('facility-boundary', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({
-        id: 'facility-boundary-fill',
-        type: 'fill',
-        source: 'facility-boundary',
-        paint: { 'fill-color': '#00b894', 'fill-opacity': 0.12 },
-      });
-      map.addLayer({
-        id: 'facility-boundary-line',
-        type: 'line',
-        source: 'facility-boundary',
-        paint: { 'line-color': '#00b894', 'line-width': 3, 'line-dasharray': [2, 1] },
-      });
-    });
+    map.on('style.load', () => ensureBoundaryLayers(map));
     return () => {
       map.remove();
       mapRef.current = null;
@@ -114,21 +114,30 @@ export function MapWorkspace() {
       map.flyTo({ center: [selected.longitude, selected.latitude], zoom: Math.max(map.getZoom(), 14), essential: true });
     }
     const applyBoundary = () => {
+      ensureBoundaryLayers(map);
       const source = map.getSource('facility-boundary') as GeoJSONSource | undefined;
       if (!source) return;
       source.setData(selected.boundary
         ? { type: 'Feature', properties: {}, geometry: selected.boundary }
         : { type: 'FeatureCollection', features: [] });
     };
+    map.on('style.load', applyBoundary);
     if (map.isStyleLoaded()) applyBoundary();
-    else map.once('load', applyBoundary);
     if (typeof window !== 'undefined') window.localStorage.setItem('drivercalc-map-last-facility', selected.id);
+    return () => map.off('style.load', applyBoundary);
   }, [selected]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const onClick = (event: mapboxgl.MapMouseEvent) => {
+      if (pickingLocation) {
+        setForm(current => ({ ...current, longitude: event.lngLat.lng, latitude: event.lngLat.lat }));
+        setPickingLocation(false);
+        map.getCanvas().style.removeProperty('cursor');
+        toast.success('Facility map position selected. Save the facility to apply it.');
+        return;
+      }
       if (!drawing) return;
       boundaryPoints.current = [...boundaryPoints.current, [event.lngLat.lng, event.lngLat.lat]];
       renderDraftBoundary();
@@ -151,13 +160,10 @@ export function MapWorkspace() {
       } as GeoJSON.Feature);
     };
     map.on('click', onClick);
-    if (map.isStyleLoaded() && !map.getSource('facility-boundary-draft')) {
-      map.addSource('facility-boundary-draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'facility-boundary-draft-line', type: 'line', source: 'facility-boundary-draft', paint: { 'line-color': '#f59e0b', 'line-width': 3, 'line-dasharray': [1, 1] } });
-      map.addLayer({ id: 'facility-boundary-draft-fill', type: 'fill', source: 'facility-boundary-draft', paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.15 } });
-    }
+    map.on('style.load', () => ensureBoundaryLayers(map));
+    if (map.isStyleLoaded()) ensureBoundaryLayers(map);
     return () => map.off('click', onClick);
-  }, [drawing]);
+  }, [drawing, pickingLocation]);
 
   const startEditing = (facility?: Facility) => {
     setForm(facility ? {
@@ -183,7 +189,7 @@ export function MapWorkspace() {
         latitude: form.latitude,
         longitude: form.longitude,
         external_place_id: form.external_place_id,
-        is_default: facilities.length === 0,
+        is_default: editing ? Boolean(selected?.is_default) : facilities.length === 0,
       }, editing ? selected?.id : undefined);
       await refreshFacilities(saved.id);
       setShowFacilityForm(false);
@@ -351,6 +357,7 @@ export function MapWorkspace() {
               <label className="space-y-1 text-xs font-medium md:col-span-2">Description (optional)<Textarea rows={2} value={form.description} onChange={event => setForm(current => ({ ...current, description: event.target.value }))} placeholder="Optional facility details" /></label>
             </div>
             {form.latitude !== null && form.longitude !== null && <p className="mt-2 text-xs text-muted-foreground">Map position: {form.latitude.toFixed(5)}, {form.longitude.toFixed(5)}</p>}
+            {token && <Button className="mt-2" size="sm" variant="outline" onClick={() => { setPickingLocation(true); mapRef.current?.getCanvas().style.setProperty('cursor', 'crosshair'); toast.message('Click the facility center on the map, then save the facility.'); }}><Crosshair /> Pick position on map</Button>}
             <div className="mt-3 flex justify-end gap-2"><Button variant="outline" onClick={() => setShowFacilityForm(false)}>Cancel</Button><Button onClick={() => void handleSaveFacility()} loading={saving}>Save facility</Button></div>
           </div>}
         </Card>
