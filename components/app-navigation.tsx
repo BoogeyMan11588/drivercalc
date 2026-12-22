@@ -13,7 +13,6 @@ import {
   LayoutDashboard,
   Settings,
   Users,
-  LayoutGrid,
   type LucideIcon,
 } from 'lucide-react'
 import { AppShell } from '@/components/layouts/app-shell'
