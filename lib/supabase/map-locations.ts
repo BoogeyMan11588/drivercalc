@@ -26,7 +26,7 @@ type LocationInput = {
   facility_id: string;
   name: string;
   category: string;
-  geometry: GeoJSON.Polygon | GeoJSON.Point;
+  geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon | GeoJSON.Point;
   notes?: string | null;
 };
 
