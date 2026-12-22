@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 const APP_STORAGE_PREFIX = 'drivercalc-';
 const PREFERENCES_KEY = 'drivercalc-user-preferences';
 
-export default function ClearBrowserDataButton() {
+export default function ClearBrowserDataButton({ compact = false }: { compact?: boolean }) {
   function clearBrowserData() {
     const confirmed = window.confirm(
       'Are you sure you want to clear all DriverCalc operational data from this browser?\n\n' +
@@ -33,7 +33,7 @@ export default function ClearBrowserDataButton() {
     <button
       type="button"
       onClick={clearBrowserData}
-      className="inline-flex h-10 items-center gap-2 rounded-md border border-destructive/40 px-3 text-sm font-medium text-destructive hover:bg-destructive/10"
+      className={compact ? 'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-destructive outline-none hover:bg-destructive/10' : 'inline-flex h-10 items-center gap-2 rounded-md border border-destructive/40 px-3 text-sm font-medium text-destructive hover:bg-destructive/10'}
     >
       <Trash2 className="h-4 w-4" />
       Clear browser data
