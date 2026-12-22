@@ -41,7 +41,6 @@ export const metadata: Metadata = {
     description: 'Fleet, staffing, and vehicle movement planning for port operations.',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
   },
-  manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     title: 'DriverCalc',
