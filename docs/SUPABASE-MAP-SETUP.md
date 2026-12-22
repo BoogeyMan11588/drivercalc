@@ -51,7 +51,7 @@ The application connection helper is in `lib/supabase/client.ts`. It uses the Su
 
 ## 5. Verify the application connection
 
-The connection helper exports `checkSupabaseConnection()`. The map UI can call it from a client component and display the returned status. A successful check confirms the Data API is reachable and the current public role can read `facilities`; it does not yet test inserts, updates, or deletes.
+Start DriverCalc locally and open `/supabase-test`. Select **Test Supabase connection**. The page calls `checkSupabaseConnection()` and displays the result. A successful check confirms the Data API is reachable and the current public role can read `facilities`; it does not yet test inserts, updates, or deletes. This is a temporary development utility and should be removed or restricted before production deployment.
 
 ## 6. Before production
 
