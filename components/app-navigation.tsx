@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { AppShell } from '@/components/layouts/app-shell'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { UpdateAvailableBanner } from '@/components/update-available-banner'
 
 type IconType = LucideIcon
 type NavItem = { label: string; href: string; icon: IconType }
@@ -140,6 +141,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
         </div>
       }
     >
+      <UpdateAvailableBanner />
       {children}
     </AppShell>
   )
