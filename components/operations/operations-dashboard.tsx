@@ -397,7 +397,7 @@ export default function OperationsDashboard() {
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Data management</DropdownMenuLabel>
               <DropdownMenuItem asChild>
-                <ClearBrowserDataButton />
+                <ClearBrowserDataButton compact />
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
