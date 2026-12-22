@@ -103,8 +103,7 @@ export function MapWorkspace() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (map.isStyleLoaded()) map.setStyle(styles[basemap]);
-    else map.once('load', () => map.setStyle(styles[basemap]));
+    map.setStyle(styles[basemap]);
     window.localStorage.setItem('drivercalc-map-basemap', basemap);
   }, [basemap]);
 
@@ -178,7 +177,7 @@ export function MapWorkspace() {
       longitude: facility.longitude,
       external_place_id: facility.external_place_id,
     } : emptyForm);
-    setEditing(true);
+    setEditing(Boolean(facility));
     setShowFacilityForm(true);
   };
 
