@@ -19,3 +19,16 @@ alter table public.facilities
       and boundary ? 'coordinates'
     )
   );
+
+
+-- Keep the UI's dependency checks backed by database-level protection.
+-- Prevent a concurrent delete from cascading away areas or markers.
+alter table public.map_areas
+  drop constraint if exists map_areas_facility_id_fkey,
+  add constraint map_areas_facility_id_fkey
+    foreign key (facility_id) references public.facilities(id) on delete restrict;
+
+alter table public.map_markers
+  drop constraint if exists map_markers_facility_id_fkey,
+  add constraint map_markers_facility_id_fkey
+    foreign key (facility_id) references public.facilities(id) on delete restrict;
