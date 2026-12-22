@@ -44,3 +44,30 @@ cross join (values
  ('marker','exit','Exit','#64748b',7)
 ) as v(kind,slug,name,color,sort_order)
 on conflict (facility_id,kind,slug) do nothing;
+
+-- New facilities receive the same starter catalog automatically.
+create or replace function public.seed_default_map_categories()
+returns trigger language plpgsql as $$
+begin
+  insert into public.map_categories (facility_id,kind,slug,name,color,sort_order) values
+    (new.id,'area','general','General','#3b82f6',0),
+    (new.id,'area','staging','Staging','#0ea5e9',1),
+    (new.id,'area','parking','Parking','#22c55e',2),
+    (new.id,'area','storage','Storage','#a855f7',3),
+    (new.id,'area','loading','Loading','#f97316',4),
+    (new.id,'area','restricted','Restricted','#ef4444',5),
+    (new.id,'area','maintenance','Maintenance','#eab308',6),
+    (new.id,'marker','general','General','#f59e0b',0),
+    (new.id,'marker','gate','Gate','#ef4444',1),
+    (new.id,'marker','office','Office','#8b5cf6',2),
+    (new.id,'marker','battery','Battery','#06b6d4',3),
+    (new.id,'marker','charger','Charger','#14b8a6',4),
+    (new.id,'marker','checkpoint','Checkpoint','#f97316',5),
+    (new.id,'marker','entrance','Entrance','#22c55e',6),
+    (new.id,'marker','exit','Exit','#64748b',7);
+  return new;
+end;
+$$;
+drop trigger if exists facilities_seed_map_categories on public.facilities;
+create trigger facilities_seed_map_categories after insert on public.facilities
+for each row execute function public.seed_default_map_categories();
