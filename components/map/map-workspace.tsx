@@ -66,7 +66,7 @@ export function MapWorkspace() {
   const [showBoundary, setShowBoundary] = useState(true);
   const [drawingArea, setDrawingArea] = useState(false);
   const [placingMarker, setPlacingMarker] = useState(false);
-  const [locationForm, setLocationForm] = useState<{ kind: 'area' | 'marker'; name: string; category: string; notes: string; coordinates: [number, number][] }>({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
+  const [locationForm, setLocationForm] = useState<{ kind: 'area' | 'marker'; name: string; category: string; notes: string; coordinates: [number, number][]; geometry?: GeoJSON.Polygon | GeoJSON.MultiPolygon | GeoJSON.Point }>({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
   const [editingLocationId, setEditingLocationId] = useState<string | undefined>();
   const [selectedId, setSelectedId] = useState('');
   const [basemap, setBasemap] = useState<Basemap>('street');
@@ -321,7 +321,7 @@ export function MapWorkspace() {
       coordinates = [(item as MapMarker).geometry.coordinates];
     }
     setEditingLocationId(item.id);
-    setLocationForm({ kind, name: item.name, category: item.category, notes: item.notes ?? '', coordinates: coordinates.map(point => [point[0], point[1]] as [number, number]) });
+    setLocationForm({ kind, name: item.name, category: item.category, notes: item.notes ?? '', coordinates: coordinates.map(point => [point[0], point[1]] as [number, number]), geometry: item.geometry });
   };
 
   const saveLocation = async () => {
@@ -329,9 +329,9 @@ export function MapWorkspace() {
     setSaving(true);
     try {
       if (locationForm.kind === 'area') {
-        await saveMapArea({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: { type: 'Polygon', coordinates: [locationForm.coordinates] } }, editingLocationId);
+        await saveMapArea({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: (locationForm.geometry?.type === 'Polygon' || locationForm.geometry?.type === 'MultiPolygon') ? locationForm.geometry : { type: 'Polygon', coordinates: [locationForm.coordinates] } }, editingLocationId);
       } else {
-        await saveMapMarker({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: { type: 'Point', coordinates: locationForm.coordinates[0] } }, editingLocationId);
+        await saveMapMarker({ facility_id: selected.id, name: locationForm.name.trim(), category: locationForm.category, notes: locationForm.notes.trim() || null, geometry: locationForm.geometry?.type === 'Point' ? locationForm.geometry : { type: 'Point', coordinates: locationForm.coordinates[0] } }, editingLocationId);
       }
       const data = await listMapLocations(selected.id); setAreas(data.areas); setMarkers(data.markers);
       setLocationForm({ kind: 'area', name: '', category: 'general', notes: '', coordinates: [] });
