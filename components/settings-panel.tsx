@@ -29,6 +29,20 @@ export default function SettingsPanel() {
   const [weatherConfigured, setWeatherConfigured] = useState(false);
   const [weatherLocationLabel, setWeatherLocationLabel] = useState('');
 
+  const refreshStorageUsage = useCallback(() => {
+    let bytes = 0;
+    let items = 0;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('drivercalc-')) {
+        bytes += (key.length + (localStorage.getItem(key)?.length ?? 0)) * 2;
+        items += 1;
+      }
+    }
+    setStorageBytes(bytes);
+    setStorageItems(items);
+  }, []);
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(PREFS_KEY);
@@ -53,20 +67,6 @@ export default function SettingsPanel() {
     applyPreferences(preferences);
     localStorage.setItem(PREFS_KEY, JSON.stringify(preferences));
   }, [preferences, loaded]);
-
-  const refreshStorageUsage = useCallback(() => {
-    let bytes = 0;
-    let items = 0;
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
-      if (key?.startsWith('drivercalc-')) {
-        bytes += (key.length + (localStorage.getItem(key)?.length ?? 0)) * 2;
-        items += 1;
-      }
-    }
-    setStorageBytes(bytes);
-    setStorageItems(items);
-  }, []);
 
   const storageLabel = useMemo(() => storageBytes < 1024 * 1024
     ? `${(storageBytes / 1024).toFixed(1)} KB`
