@@ -40,6 +40,7 @@ const emptyForm = { name: '', formatted_address: '', description: '', latitude: 
 export function MapWorkspace() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapboxMap | null>(null);
+  const facilityMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const boundaryPoints = useRef<[number, number][]>([]);
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [selectedId, setSelectedId] = useState('');
@@ -110,8 +111,12 @@ export function MapWorkspace() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selected) return;
+    facilityMarkerRef.current?.remove();
+    facilityMarkerRef.current = null;
     if (selected.latitude !== null && selected.longitude !== null) {
-      map.flyTo({ center: [selected.longitude, selected.latitude], zoom: Math.max(map.getZoom(), 14), essential: true });
+      const center: [number, number] = [selected.longitude, selected.latitude];
+      map.flyTo({ center, zoom: Math.max(map.getZoom(), 14), essential: true });
+      facilityMarkerRef.current = new mapboxgl.Marker({ color: '#00b894', draggable: false }).setLngLat(center).addTo(map);
     }
     const applyBoundary = () => {
       ensureBoundaryLayers(map);
@@ -124,7 +129,7 @@ export function MapWorkspace() {
     map.on('style.load', applyBoundary);
     if (map.isStyleLoaded()) applyBoundary();
     if (typeof window !== 'undefined') window.localStorage.setItem('drivercalc-map-last-facility', selected.id);
-    return () => map.off('style.load', applyBoundary);
+    return () => { map.off('style.load', applyBoundary); facilityMarkerRef.current?.remove(); facilityMarkerRef.current = null; };
   }, [selected]);
 
   useEffect(() => {
@@ -160,7 +165,6 @@ export function MapWorkspace() {
       } as GeoJSON.Feature);
     };
     map.on('click', onClick);
-    map.on('style.load', () => ensureBoundaryLayers(map));
     if (map.isStyleLoaded()) ensureBoundaryLayers(map);
     return () => map.off('click', onClick);
   }, [drawing, pickingLocation]);
