@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import ClearBrowserDataButton from '@/components/clear-browser-data';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { MoreHorizontal, Settings } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   Activity,
   ArrowRight,
   Check,
-  ClipboardList,
   Clock3,
+  ClipboardList,
   MapPinned,
   Plus,
   Truck,
@@ -381,17 +382,25 @@ export default function OperationsDashboard() {
             Plan vehicle movements, monitor work in progress, and coordinate yard activity.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ThemeToggle />
-          <Link href="/settings" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Settings</Link>
-          <ClearBrowserDataButton />
-          <Link href="/invoices" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Invoicing</Link>
-          <Link href="/schedule" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Daily schedule <ClipboardList className="h-4 w-4" /></Link>
-          <Link href="/overtime" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Overtime planning <Clock3 className="h-4 w-4" /></Link>
-          <Link href="/fleet" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">Fleet & staffing <Users className="h-4 w-4" /></Link>
-          <Link href="/calculator" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-4 text-sm font-medium hover:bg-muted">
-            Driver calculator <ArrowRight className="h-4 w-4" />
-          </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label="More operations actions" className="inline-flex h-10 items-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
+                <MoreHorizontal className="h-4 w-4" /> Tools
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Workspace</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <Link href="/settings"><Settings className="mr-2 h-4 w-4" /> Settings</Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Data management</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <ClearBrowserDataButton compact />
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <button onClick={() => { setShowForm((value) => !value); setError(''); }} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
             {showForm ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {showForm ? 'Close form' : 'New movement job'}
