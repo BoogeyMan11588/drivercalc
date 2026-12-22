@@ -15,8 +15,20 @@ import {
   Truck,
   Users,
   X,
+  Trash2,
 } from 'lucide-react';
 import MovementCloseout from '@/components/operations/movement-closeout';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { DEFAULT_STAFF_ROLES, defaultCrewForAssets, staffHasRole, STAFF_ROLES_STORAGE_KEY, type FleetAsset, type StaffMember, type StaffRole } from '@/lib/operations/fleet';
 
 type Priority = 'low' | 'normal' | 'high' | 'urgent';
@@ -146,6 +158,7 @@ export default function OperationsDashboard() {
   const [error, setError] = useState('');
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [closeoutJobId, setCloseoutJobId] = useState<string | null>(null);
+  const [deleteJobId, setDeleteJobId] = useState<string | null>(null);
   const [draftStaffIds, setDraftStaffIds] = useState<string[]>([]);
   const [draftAssetIds, setDraftAssetIds] = useState<string[]>([]);
   const [draftPositions, setDraftPositions] = useState<StaffingPosition[]>([]);
@@ -473,7 +486,7 @@ export default function OperationsDashboard() {
               const options = availableForJob(job);
               return (
                 <article key={job.id} className="space-y-3 p-4">
-                  <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px_auto_36px] lg:items-center">
+                  <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_170px_minmax(0,auto)] xl:items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-semibold">{job.reference}</h3>
@@ -490,11 +503,29 @@ export default function OperationsDashboard() {
                         {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </div>
-                    <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
-                      <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
-                    </button>
-                    {job.status === 'completed' && (job.billingMethod ?? 'labor') === 'labor' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
-                    <button onClick={() => deleteJob(job.id)} aria-label={`Delete ${job.reference}`} className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="h-4 w-4" /></button>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
+                      <button onClick={() => isEditing ? setEditingJobId(null) : openAssignments(job)} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">
+                        <Users className="h-4 w-4" /> {isEditing ? 'Close assignments' : 'Assign resources'}
+                      </button>
+                      {job.status === 'completed' && (job.billingMethod ?? 'labor') === 'labor' && <button onClick={() => setCloseoutJobId(job.id)} className="h-9 shrink-0 whitespace-nowrap rounded-md border border-input px-3 text-sm font-medium hover:bg-muted">Edit actual labor</button>}
+                      <AlertDialog open={deleteJobId === job.id} onOpenChange={(open) => setDeleteJobId(open ? job.id : null)}>
+                        <AlertDialogTrigger asChild>
+                          <button type="button" aria-label={`Delete movement ${job.reference}`} title="Delete movement" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete movement?</AlertDialogTitle>
+                            <AlertDialogDescription>Delete movement <strong>{job.reference}</strong>? This removes the job and its saved resource assignments from this browser. This action cannot be undone.</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => { deleteJob(job.id); setDeleteJobId(null); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete movement</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </div>
 
                   {(() => {
