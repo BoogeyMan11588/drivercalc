@@ -55,9 +55,19 @@ The first weather integration uses Open-Meteo:
 - Add CSV and printable management reports.
 
 ### Phase 5 — Persistence and multi-user readiness
-- Decide whether the deployment needs a database and authentication.
-- Add saved jobs, locations, schedules and historical results.
-- Add role-based access only if multiple users will share operational data.
+- Deploy and validate the existing Next.js application locally with Docker and Tailscale before changing production data flows.
+- Use Clerk for authentication and Supabase Postgres for shared operational data.
+- Give each user a private workspace; support workspace sharing later through explicit memberships.
+- Enforce workspace isolation with server-side authorization and Supabase Row Level Security.
+- Keep operational records server-side; never expose privileged database credentials to the browser.
+- Inventory current browser-local records and build a validated, versioned import before migrating data.
+- Preserve local backups until migrated records and cross-workspace isolation are verified.
+- Follow the detailed integration boundary and rollout plan in [CLERK-SUPABASE-FOUNDATION.md](./CLERK-SUPABASE-FOUNDATION.md).
+
+### Phase 6 — Installable application identity
+- Consolidate the PWA manifest and app identity metadata.
+- Verify icon files, app name, theme color, scope and start URL.
+- Treat service-worker caching and update behavior as separate work; a manifest alone does not provide offline support or automatic updates.
 
 ## Design principles
 
