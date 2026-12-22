@@ -15,7 +15,7 @@ export default function ClearBrowserDataButton({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { compact?: boolean }) {
   function clearBrowserData() {
     const confirmed = window.confirm(
-      'Are you sure you want to clear all DriverCalc operational data from this browser?\\n\\n' +
+      'Are you sure you want to clear all DriverCalc operational data from this browser?\n\n' +
       'This permanently deletes locally saved movement jobs, staff, fleet assets, and weather location settings. ' +
       'Your appearance and dashboard preferences will be preserved. This action cannot be undone.'
     );
