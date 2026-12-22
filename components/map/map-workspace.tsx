@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import mapboxgl, { type Map as MapboxMap, type GeoJSONSource } from 'mapbox-gl';
+import mapboxgl from 'mapbox-gl';
 import { toast } from 'sonner';
 import {
   Building2, Check, Crosshair, Map as MapIcon,
@@ -13,6 +13,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { deleteFacility, listFacilities, saveFacility, type Facility } from '@/lib/supabase/facilities';
 
+type MapboxMap = any;
+type GeoJSONSource = any;
 type Basemap = 'street' | 'satellite' | 'hybrid';
 type PlaceResult = { id: string; place_name: string; center: [number, number] };
 
@@ -40,7 +42,7 @@ const emptyForm = { name: '', formatted_address: '', description: '', latitude: 
 export function MapWorkspace() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapboxMap | null>(null);
-  const facilityMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  const facilityMarkerRef = useRef<any>(null);
   const boundaryPoints = useRef<[number, number][]>([]);
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [selectedId, setSelectedId] = useState('');
@@ -134,7 +136,7 @@ export function MapWorkspace() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const onClick = (event: mapboxgl.MapMouseEvent) => {
+    const onClick = (event: any) => {
       if (pickingLocation) {
         setForm(current => ({ ...current, longitude: event.lngLat.lng, latitude: event.lngLat.lat }));
         setPickingLocation(false);
