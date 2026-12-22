@@ -18,13 +18,11 @@ import { deleteMapLocation, listMapLocations, listMapCategories, saveMapArea, sa
 
 type MapboxMap = any;
 type GeoJSONSource = any;
-type Basemap = 'street' | 'satellite' | 'hybrid';
+type Basemap = 'street';
 type PlaceResult = { id: string; place_name: string; center: [number, number] };
 
 const styles: Record<Basemap, string> = {
   street: 'mapbox://styles/mapbox/streets-v11',
-  satellite: 'mapbox://styles/mapbox/satellite-v9',
-  hybrid: 'mapbox://styles/mapbox/satellite-streets-v12',
 };
 
 function ensureBoundaryLayers(map: MapboxMap) {
@@ -558,9 +556,7 @@ export function MapWorkspace() {
         <Card className="min-h-[560px] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
             <div className="min-w-0"><p className="text-xs text-muted-foreground">CURRENT FACILITY</p><p className="truncate font-semibold">{selected?.name ?? 'Select a facility'}</p></div>
-            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
-              {(['street', 'satellite', 'hybrid'] as Basemap[]).map(style => <Button key={style} size="xs" variant={basemap === style ? 'default' : 'ghost'} onClick={() => setBasemap(style)} className="capitalize">{style}</Button>)}
-            </div>
+            <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">Street basemap</span>
           </div>
           <div className="relative h-[560px] bg-muted sm:h-[680px]">
             {token ? <div ref={mapContainer} className="absolute inset-0" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground"><MapIcon className="h-12 w-12 opacity-40" /><p className="font-medium">Map preview unavailable</p><p className="max-w-sm text-sm">Configure a Mapbox public token to load the interactive map, search addresses, and draw facility boundaries.</p></div>}
