@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
-import { ClerkProvider } from '@clerk/react';
 import { ClerkClientGate } from '@/components/auth/clerk-client-gate';
+import { ClerkClientProvider } from '@/components/auth/clerk-client-provider';
 import { AppNavigation } from '@/components/app-navigation';
 import { Toaster } from 'sonner';
 import { ChunkLoadErrorHandler } from '@/components/chunk-load-error-handler';
@@ -64,11 +64,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {clerkPublishableKey ? (
-            <ClerkProvider publishableKey={clerkPublishableKey}>
+            <ClerkClientProvider publishableKey={clerkPublishableKey}>
               <ClerkClientGate>
                 <AppNavigation>{children}</AppNavigation>
               </ClerkClientGate>
-            </ClerkProvider>
+            </ClerkClientProvider>
           ) : (
             <main className="flex min-h-screen items-center justify-center bg-background p-6">
               <section className="w-full max-w-lg rounded-2xl border border-border bg-card p-8 text-center shadow-lg">
