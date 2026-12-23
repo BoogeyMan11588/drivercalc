@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --legacy-peer-deps
+      - run: npm install --legacy-peer-deps
       - run: npm test
       - run: npx eslint app/page.tsx app/calculator/page.tsx components/weather-outlook.tsx components/operations/operations-dashboard.tsx components/driver-calculator.tsx lib/calculations/driver.ts tests/driver-calculations.test.ts
       - run: npm run build

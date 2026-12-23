@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
+import { ClerkClientGate } from '@/components/auth/clerk-client-gate';
+import { ClerkClientProvider } from '@/components/auth/clerk-client-provider';
 import { AppNavigation } from '@/components/app-navigation';
 import { Toaster } from 'sonner';
 import { ChunkLoadErrorHandler } from '@/components/chunk-load-error-handler';
@@ -51,6 +53,8 @@ export const viewport: Viewport = {
   themeColor: '#1e3a5f',
 };
 
+const clerkPublishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${dmSans.variable} ${plusJakarta.variable} ${jetBrainsMono.variable}`}>
@@ -59,7 +63,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <AppNavigation>{children}</AppNavigation>
+          {clerkPublishableKey ? (
+            <ClerkClientProvider publishableKey={clerkPublishableKey}>
+              <ClerkClientGate>
+                <AppNavigation>{children}</AppNavigation>
+              </ClerkClientGate>
+            </ClerkClientProvider>
+          ) : (
+            <main className="flex min-h-screen items-center justify-center bg-background p-6">
+              <section className="w-full max-w-lg rounded-2xl border border-border bg-card p-8 text-center shadow-lg">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">DC</div>
+                <h1 className="font-display text-2xl font-bold">DriverCalc authentication setup</h1>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Clerk is not configured for this deployment yet. Add the NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY repository secret and redeploy to enable sign-in.</p>
+              </section>
+            </main>
+          )}
           <Toaster richColors position="top-right" />
           <ChunkLoadErrorHandler />
         </ThemeProvider>
