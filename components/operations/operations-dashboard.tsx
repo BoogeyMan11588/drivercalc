@@ -39,6 +39,7 @@ type MovementJob = {
   id: string;
   reference: string;
   vesselOrYard: string;
+  workType?: string;
   pickupLocation: string;
   dropoffLocation: string;
   vehicleCount: number;
@@ -124,6 +125,7 @@ const statusStyles: Record<JobStatus, string> = {
 const emptyForm = {
   reference: '',
   vesselOrYard: '',
+  workType: '',
   pickupLocation: '',
   dropoffLocation: '',
   vehicleCount: '1',
@@ -262,6 +264,7 @@ export default function OperationsDashboard() {
       id: makeId(),
       reference: form.reference.trim(),
       vesselOrYard: form.vesselOrYard.trim(),
+      workType: form.workType.trim(),
       pickupLocation: form.pickupLocation.trim(),
       dropoffLocation: form.dropoffLocation.trim(),
       vehicleCount: count,
@@ -427,6 +430,9 @@ export default function OperationsDashboard() {
             </Field>
             <Field label="Vessel / yard / work area">
               <input value={form.vesselOrYard} onChange={(e) => updateForm('vesselOrYard', e.target.value)} placeholder="e.g. North yard" className={fieldClass} />
+            </Field>
+            <Field label="Work type (optional)">
+              <input value={form.workType} onChange={(e) => updateForm('workType', e.target.value)} placeholder="e.g. Import, Export, Survey" className={fieldClass} />
             </Field>
             <Field label="Vehicle count">
               <input required type="number" min="1" max="100000" step="1" value={form.vehicleCount} onChange={(e) => updateForm('vehicleCount', e.target.value)} className={fieldClass} />
