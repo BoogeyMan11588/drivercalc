@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
-import { ClerkProvider } from '@clerk/nextjs';
+import { ClerkProvider } from '@clerk/react';
 import { ClerkClientGate } from '@/components/auth/clerk-client-gate';
 import { AppNavigation } from '@/components/app-navigation';
 import { Toaster } from 'sonner';
