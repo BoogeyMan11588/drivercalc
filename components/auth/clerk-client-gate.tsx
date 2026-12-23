@@ -1,6 +1,6 @@
 'use client';
 
-import { SignIn, useAuth } from '@clerk/nextjs';
+import { SignIn, useAuth } from '@clerk/react';
 import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 
@@ -14,7 +14,7 @@ export function ClerkClientGate({ children }: { children: React.ReactNode }) {
   if (!isLoaded) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background p-6">
-        <div className="text-sm text-muted-foreground" role="status">Loading your secure workspace…</div>
+        <div className="text-sm text-muted-foreground" role="status">Loading your workspace…</div>
       </main>
     );
   }
