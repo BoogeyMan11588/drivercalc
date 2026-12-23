@@ -141,3 +141,56 @@ test('requires Driver and Lead qualifications for dedicated van positions', () =
   assert.equal(staffCanFillAssetPosition(lead, 'lead', roles), true);
   assert.equal(staffCanFillAssetPosition(lead, 'crew', roles), true);
 });
+
+
+import { findCustomerPricingRule, type CustomerPricingRule } from '../lib/operations/pricing';
+
+const pricingRule = (overrides: Partial<CustomerPricingRule> = {}): CustomerPricingRule => ({
+  id: 'rule-default', name: 'Default rule', customer: '', department: '', workType: '',
+  position: '', billingMethod: 'labor', rate: 100, active: true, createdAt: '2026-12-23T00:00:00.000Z',
+  ...overrides,
+});
+
+test('customer pricing chooses the most specific active matching rule', () => {
+  const rules = [
+    pricingRule({ id: 'wildcard', rate: 80 }),
+    pricingRule({ id: 'customer', customer: 'Acme', rate: 90 }),
+    pricingRule({ id: 'department-work', customer: 'Acme', department: 'Import', workType: 'RoRo', rate: 110 }),
+    pricingRule({ id: 'position', customer: 'Acme', department: 'Import', workType: 'RoRo', position: 'driver', rate: 125 }),
+  ];
+  const match = findCustomerPricingRule(rules, {
+    customer: 'ACME', department: 'Import', workType: 'RoRo', position: 'Lead Driver', billingMethod: 'labor',
+  });
+  assert.equal(match?.id, 'position');
+  assert.equal(match?.rate, 125);
+});
+
+test('customer pricing excludes inactive and wrong billing-method rules', () => {
+  const rules = [
+    pricingRule({ id: 'inactive', customer: 'Acme', active: false, rate: 200 }),
+    pricingRule({ id: 'vehicle', customer: 'Acme', billingMethod: 'vehicle', rate: 150 }),
+  ];
+  const match = findCustomerPricingRule(rules, {
+    customer: 'Acme', department: '', workType: '', position: '', billingMethod: 'labor',
+  });
+  assert.equal(match, undefined);
+});
+
+test('customer pricing preserves settings order when specificity ties', () => {
+  const rules = [
+    pricingRule({ id: 'first', customer: 'Acme', rate: 105 }),
+    pricingRule({ id: 'second', customer: 'Acme', rate: 115 }),
+  ];
+  const match = findCustomerPricingRule(rules, {
+    customer: 'Acme', department: '', workType: '', position: 'Driver', billingMethod: 'labor',
+  });
+  assert.equal(match?.id, 'first');
+});
+
+test('customer pricing treats blank dimensions as wildcards and matches position case-insensitively', () => {
+  const rule = pricingRule({ id: 'survey', position: 'survey', rate: 132 });
+  const match = findCustomerPricingRule([rule], {
+    customer: 'Any Account', department: 'Any Department', workType: 'Other', position: 'Lead Survey', billingMethod: 'labor',
+  });
+  assert.equal(match?.id, 'survey');
+});
