@@ -19,6 +19,7 @@ import {
 import { AppShell } from '@/components/layouts/app-shell'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { UpdateAvailableBanner } from '@/components/update-available-banner'
+import { UserButton } from '@clerk/nextjs'
 
 type IconType = LucideIcon
 type NavItem = { label: string; href: string; icon: IconType }
@@ -139,6 +140,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:inline-flex">PORT OPERATIONS</span>
             <ThemeToggle />
+            <UserButton />
           </div>
         </div>
       }
