@@ -34,14 +34,7 @@ export function ClerkClientGate({ children }: { children: React.ReactNode }) {
             <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading sign-in…</div>}>
               <SignIn
                 routing="hash"
-                appearance={{
-                  variables: {
-                    colorPrimary: '#00a88f',
-                    colorText: '#263238',
-                    colorBackground: '#ffffff',
-                    borderRadius: '0.75rem',
-                  },
-                }}
+                appearance={{ variables: { colorPrimary: '#00a88f' } }}
               />
             </Suspense>
           </div>
