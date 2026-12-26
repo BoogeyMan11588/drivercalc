@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build",\n    "build:static": "bash scripts/build-static-export.sh",
     "start": "next start",
     "lint": "eslint .",
     "test": "tsx --test tests/driver-calculations.test.ts"
