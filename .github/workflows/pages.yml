@@ -18,7 +18,7 @@ jobs:
       - run: npm install --legacy-peer-deps
       - run: |
           printf '{"version":"%s"}\n' "$GITHUB_SHA" > public/version.json
-          npm run build
+          npm run build:static
         env:
           NEXT_OUTPUT_MODE: export
           NEXT_BASE_PATH: /drivercalc
