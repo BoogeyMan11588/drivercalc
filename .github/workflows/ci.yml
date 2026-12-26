@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - run: npm install --legacy-peer-deps
       - run: npm test
+      - name: Validate deployment script syntax
+        run: bash -n scripts/deploy-staging.sh
       - run: npx eslint app/page.tsx app/calculator/page.tsx components/weather-outlook.tsx components/operations/operations-dashboard.tsx components/driver-calculator.tsx lib/calculations/driver.ts tests/driver-calculations.test.ts
       - name: Verify GitHub Pages static export
         run: npm run build
