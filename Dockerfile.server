@@ -19,7 +19,7 @@ ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
 ENV NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
 ENV NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=${NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN}
 
-RUN printf '{"version":"%s"}\\n' "$BUILD_VERSION" > public/version.json \
+RUN printf '{"version":"%s"}\n' "$BUILD_VERSION" > public/version.json \
     && NEXT_PUBLIC_BUILD_VERSION="$BUILD_VERSION" npm run build \
     && test -f .next/standalone/server.js
 
