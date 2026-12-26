@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:static": "bash scripts/build-static-export.sh",
     "start": "next start",
     "lint": "eslint .",
     "test": "tsx --test tests/driver-calculations.test.ts"
@@ -40,6 +41,7 @@
     "@aws-sdk/client-s3": "3.1105.0",
     "@aws-sdk/s3-request-presigner": "3.1105.0",
     "@azure/storage-blob": "12.33.0",
+    "@clerk/nextjs": "7.15.3",
     "@floating-ui/react": "0.26.0",
     "@headlessui/react": "2.2.10",
     "@hookform/resolvers": "5.9.2",

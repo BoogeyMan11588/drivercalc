@@ -2,19 +2,19 @@
 
 import { ClerkProvider } from '@clerk/react';
 
-const APP_URL = 'https://boogeyman11588.github.io/drivercalc/';
-
 export function ClerkClientProvider({
   children,
   publishableKey,
+  basePath,
 }: {
   children: React.ReactNode;
   publishableKey: string;
+  basePath: string;
 }) {
   return (
     <ClerkProvider
       publishableKey={publishableKey}
-      afterSignOutUrl={APP_URL}
+      afterSignOutUrl={`${basePath}/sign-in`}
     >
       {children}
     </ClerkProvider>

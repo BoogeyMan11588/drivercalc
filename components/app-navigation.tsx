@@ -120,7 +120,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
 
   // Keep infrastructure diagnostics clean and directly shareable.
-  if (pathname.startsWith('/network-test')) return <>{children}</>
+  if (pathname.startsWith('/network-test') || pathname.startsWith('/sign-in')) return <>{children}</>
 
   const currentPage = pageTitles.find(page =>
     page.href === '/' ? pathname === '/' : pathname === page.href || pathname.startsWith(page.href + '/')

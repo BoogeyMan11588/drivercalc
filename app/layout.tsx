@@ -8,8 +8,6 @@ import { Toaster } from 'sonner';
 import { ChunkLoadErrorHandler } from '@/components/chunk-load-error-handler';
 import './globals.css';
 
-export const dynamic = 'force-static';
-
 const dmSans = DM_Sans({
   subsets: ['latin'],
   variable: '--font-sans',
@@ -64,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {clerkPublishableKey ? (
-            <ClerkClientProvider publishableKey={clerkPublishableKey}>
+            <ClerkClientProvider publishableKey={clerkPublishableKey} basePath={process.env.NEXT_BASE_PATH ?? ''}>
               <ClerkClientGate>
                 <AppNavigation>{children}</AppNavigation>
               </ClerkClientGate>
