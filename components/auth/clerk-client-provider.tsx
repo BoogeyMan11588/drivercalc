@@ -15,6 +15,8 @@ export function ClerkClientProvider({
     <ClerkProvider
       publishableKey={publishableKey}
       afterSignOutUrl={`${basePath}/sign-in`}
+      signInFallbackRedirectUrl="/map"
+      signUpFallbackRedirectUrl="/map"
     >
       {children}
     </ClerkProvider>
