@@ -1,6 +1,6 @@
 'use client';
 
-import { SignIn, useAuth } from '@clerk/react';
+import { SignIn, useAuth } from '@clerk/nextjs';
 import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 
@@ -8,8 +8,10 @@ export function ClerkClientGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isLoaded, isSignedIn } = useAuth();
 
-  // Keep the network diagnostic page available while testing GitHub Pages access.
-  if (pathname.startsWith('/network-test')) return <>{children}</>;
+  // These routes must remain reachable without an authenticated session.
+  if (pathname.startsWith('/network-test') || pathname.startsWith('/sign-in')) {
+    return <>{children}</>;
+  }
 
   if (!isLoaded) {
     return (
@@ -34,14 +36,14 @@ export function ClerkClientGate({ children }: { children: React.ReactNode }) {
             <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading sign-in…</div>}>
               <SignIn
                 routing="hash"
-                forceRedirectUrl="https://boogeyman11588.github.io/drivercalc/"
-                signUpForceRedirectUrl="https://boogeyman11588.github.io/drivercalc/"
+                forceRedirectUrl="/"
+                signUpForceRedirectUrl="/"
                 appearance={{ variables: { colorPrimary: '#00a88f' } }}
               />
             </Suspense>
           </div>
           <p className="mt-5 text-center text-xs text-muted-foreground">
-            Sign-in is enabled for testing. This GitHub Pages login is a client-side access gate, not production security.
+            GitHub Pages uses a client-side access gate. The self-hosted server also enforces authentication before protected routes are served.
           </p>
         </section>
       </main>
