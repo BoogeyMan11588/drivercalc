@@ -1,7 +1,29 @@
-import { SignIn } from '@clerk/nextjs';
-import { Suspense } from 'react';
+'use client';
+
+import { SignIn, useAuth } from '@clerk/react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function SignInPage() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      router.replace('/map');
+    }
+  }, [isLoaded, isSignedIn, router]);
+
+  if (!isLoaded || isSignedIn) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="text-sm text-muted-foreground" role="status">
+          {isSignedIn ? 'Opening your workspace…' : 'Loading sign-in…'}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <section className="w-full max-w-md">
@@ -13,12 +35,12 @@ export default function SignInPage() {
           <p className="mt-1 text-sm text-muted-foreground">Operations workspace</p>
         </div>
         <div className="flex justify-center rounded-2xl border border-border bg-card p-3 shadow-lg sm:p-5">
-          <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading sign-in…</div>}>
-            <SignIn
-              routing="hash"
-              appearance={{ variables: { colorPrimary: '#00a88f' } }}
-            />
-          </Suspense>
+          <SignIn
+            routing="hash"
+            forceRedirectUrl="/map"
+            fallbackRedirectUrl="/map"
+            appearance={{ variables: { colorPrimary: '#00a88f' } }}
+          />
         </div>
       </section>
     </main>
