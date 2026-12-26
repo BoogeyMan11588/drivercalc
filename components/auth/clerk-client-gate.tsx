@@ -1,6 +1,6 @@
 'use client';
 
-import { SignIn, useAuth } from '@clerk/nextjs';
+import { SignIn, useAuth } from '@clerk/react';
 import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 
