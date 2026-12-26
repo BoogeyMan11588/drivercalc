@@ -16,8 +16,6 @@ export default function SignInPage() {
           <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading sign-in…</div>}>
             <SignIn
               routing="hash"
-              forceRedirectUrl="/"
-              signUpForceRedirectUrl="/"
               appearance={{ variables: { colorPrimary: '#00a88f' } }}
             />
           </Suspense>
