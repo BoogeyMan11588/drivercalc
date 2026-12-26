@@ -36,6 +36,8 @@ export function ClerkClientGate({ children }: { children: React.ReactNode }) {
             <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading sign-in…</div>}>
               <SignIn
                 routing="hash"
+                forceRedirectUrl="/map"
+                fallbackRedirectUrl="/map"
                 appearance={{ variables: { colorPrimary: '#00a88f' } }}
               />
             </Suspense>
