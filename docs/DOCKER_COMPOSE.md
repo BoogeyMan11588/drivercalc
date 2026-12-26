@@ -6,11 +6,20 @@ This Compose file runs the standalone Next.js server as a private staging servic
 
 - Docker Engine or Docker Desktop with the Compose plugin.
 - GHCR access to the private `drivercalc` package.
-- Tailscale running on the Windows host if remote private access is needed.\n- A Clerk instance with its publishable key configured as the GitHub Actions secret `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`.
+- Tailscale running on the Windows host if remote private access is needed.
+- A Clerk instance with its publishable key configured as the GitHub Actions secret `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`.
 
 ## Start or update staging
 
-Create a local `.env` file beside `compose.yaml` (it is git-ignored) and set the Clerk **secret** key:\n\n```dotenv\nCLERK_SECRET_KEY=sk_test_your_clerk_secret_key\n```\n\nUse the matching test-instance key for staging. Never commit this file, paste the key into chat, or pass it as a Docker build argument. The Compose configuration refuses to start without it.\n\nRun these commands from the repository directory (or the directory containing `compose.yaml`) in Ubuntu/WSL:
+Create a local `.env` file beside `compose.yaml` (it is git-ignored) and set the Clerk **secret** key:
+
+```dotenv
+CLERK_SECRET_KEY=sk_test_your_clerk_secret_key
+```
+
+Use the matching test-instance key for staging. Never commit this file, paste the key into chat, or pass it as a Docker build argument. The Compose configuration refuses to start without it.
+
+Run these commands from the repository directory (or the directory containing `compose.yaml`) in Ubuntu/WSL:
 
 ```bash
 docker login ghcr.io
@@ -30,7 +39,8 @@ Compose supports these optional variables:
 |---|---|---|
 | `DRIVERCALC_IMAGE` | `ghcr.io/boogeyman11588/drivercalc:server-main` | Image tag or immutable digest |
 | `DRIVERCALC_BIND_ADDRESS` | `127.0.0.1` | Host interface to publish |
-| `DRIVERCALC_PORT` | `3001` | Host port |\n| `CLERK_SECRET_KEY` | required | Server-only Clerk secret, injected at runtime |
+| `DRIVERCALC_PORT` | `3001` | Host port |
+| `CLERK_SECRET_KEY` | required | Server-only Clerk secret, injected at runtime |
 
 For a one-off override:
 
