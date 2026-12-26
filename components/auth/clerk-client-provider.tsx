@@ -1,8 +1,6 @@
 'use client';
 
-import { ClerkProvider } from '@clerk/react';
-
-const APP_URL = 'https://boogeyman11588.github.io/drivercalc/';
+import { ClerkProvider } from '@clerk/nextjs';
 
 export function ClerkClientProvider({
   children,
@@ -14,7 +12,10 @@ export function ClerkClientProvider({
   return (
     <ClerkProvider
       publishableKey={publishableKey}
-      afterSignOutUrl={APP_URL}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-in"
+      signInFallbackRedirectUrl="/"
+      signUpFallbackRedirectUrl="/"
     >
       {children}
     </ClerkProvider>
