@@ -19,7 +19,7 @@ import {
 import { AppShell } from '@/components/layouts/app-shell'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { UpdateAvailableBanner } from '@/components/update-available-banner'
-import { UserButton } from '@clerk/nextjs'
+import { UserButton } from '@clerk/react'
 
 type IconType = LucideIcon
 type NavItem = { label: string; href: string; icon: IconType }
