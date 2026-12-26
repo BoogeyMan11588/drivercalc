@@ -21,7 +21,14 @@ jobs:
       - run: npm install --legacy-peer-deps
       - run: npm test
       - run: npx eslint app/page.tsx app/calculator/page.tsx components/weather-outlook.tsx components/operations/operations-dashboard.tsx components/driver-calculator.tsx lib/calculations/driver.ts tests/driver-calculations.test.ts
-      - run: npm run build
+      - name: Verify GitHub Pages static export
+        run: npm run build
         env:
           NEXT_OUTPUT_MODE: export
           NEXT_BASE_PATH: /drivercalc
+      - name: Verify standalone server build
+        run: |
+          npm run build
+          test -f .next/standalone/server.js
+        env:
+          NEXT_OUTPUT_MODE: standalone
