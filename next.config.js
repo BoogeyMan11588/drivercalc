@@ -7,7 +7,9 @@ const nextConfig = {
   poweredByHeader: false,
   basePath: process.env.NEXT_BASE_PATH || '',
   productionBrowserSourceMaps: false,
-  outputFileTracingRoot: process.env.NEXT_OUTPUT_MODE ? path.join(__dirname, '../') : '/',
+  // Keep tracing inside the app for the standalone runtime. The static export
+  // workflow retains its existing parent-root behavior.
+  outputFileTracingRoot: process.env.NEXT_OUTPUT_MODE === 'export' ? path.join(__dirname, '../') : __dirname,
   images: { unoptimized: true },
   // Dev chunk URLs are not content-hashed, so a cached copy outlives an edit.
   async headers() {
