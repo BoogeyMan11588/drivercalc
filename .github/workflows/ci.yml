@@ -24,7 +24,7 @@ jobs:
         run: bash -n scripts/deploy-staging.sh
       - run: npx eslint app/page.tsx app/calculator/page.tsx components/weather-outlook.tsx components/operations/operations-dashboard.tsx components/driver-calculator.tsx lib/calculations/driver.ts tests/driver-calculations.test.ts
       - name: Verify GitHub Pages static export
-        run: npm run build
+        run: npm run build:static
         env:
           NEXT_OUTPUT_MODE: export
           NEXT_BASE_PATH: /drivercalc
