@@ -62,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {clerkPublishableKey ? (
-            <ClerkClientProvider publishableKey={clerkPublishableKey}>
+            <ClerkClientProvider publishableKey={clerkPublishableKey} basePath={process.env.NEXT_BASE_PATH ?? ''}>
               <ClerkClientGate>
                 <AppNavigation>{children}</AppNavigation>
               </ClerkClientGate>
